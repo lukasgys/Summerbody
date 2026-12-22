@@ -14,7 +14,7 @@ export function unlockAudio() {
   }
 }
 
-function signal() {
+export function signal() {
   navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
   [0, 0.25].forEach((delay) => {

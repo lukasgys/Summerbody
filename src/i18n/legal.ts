@@ -11,13 +11,13 @@ export const privacy: Record<Lang, Page> = {
   nl: {
     title: 'Privacy van Summer Body',
     blocks: [
-      { p: 'Dit geldt voor de website en de Android-app Summer Body, gemaakt door Lukas Gys. Laatst aangepast op 22 december 2026.' },
+      { p: 'Dit geldt voor de website en de Android-app Summer Body, gemaakt door Lukas Gys. Laatst aangepast op 23 december 2026.' },
       { p: 'Summer Body heeft geen account en geen eigen server. Wat je invult, blijft op je toestel. Wij kunnen het niet zien.' },
       { h: 'Wat de app op je toestel bewaart' },
       { ul: [
         'Je profiel: gewicht, lengte, leeftijd, geslacht, doel en activiteit',
         'Je allergieën, intoleranties en eetvoorkeuren',
-        'Je schema en de trainingen die je hebt gedaan',
+        'Je schema, de trainingen die je hebt gedaan en hoe zwaar je ze vond',
         'Je metingen, glazen water en afgevinkte maaltijden',
         'Je instellingen, zoals de taal, de weergave en het uur van je herinnering',
         'Of je het eigen voedingsschema hebt gekocht',
@@ -40,13 +40,13 @@ export const privacy: Record<Lang, Page> = {
   en: {
     title: 'Summer Body privacy policy',
     blocks: [
-      { p: 'This applies to the Summer Body website and Android app, made by Lukas Gys. Last updated on 22 December 2026.' },
+      { p: 'This applies to the Summer Body website and Android app, made by Lukas Gys. Last updated on 23 December 2026.' },
       { p: 'Summer Body has no accounts and no server of its own. What you enter stays on your device. We cannot see it.' },
       { h: 'What the app stores on your device' },
       { ul: [
         'Your profile: weight, height, age, sex, goal and activity',
         'Your allergies, intolerances and food preferences',
-        'Your schedule and the workouts you have done',
+        'Your schedule, the workouts you have done and how hard you found them',
         'Your measurements, glasses of water and checked meals',
         'Your settings, such as the language, the display and your reminder time',
         'Whether you bought the personal meal plan',
@@ -69,13 +69,13 @@ export const privacy: Record<Lang, Page> = {
   fr: {
     title: 'Confidentialité de Summer Body',
     blocks: [
-      { p: 'Ce texte concerne le site et l’application Android Summer Body, créés par Lukas Gys. Dernière mise à jour le 22 décembre 2026.' },
+      { p: 'Ce texte concerne le site et l’application Android Summer Body, créés par Lukas Gys. Dernière mise à jour le 23 décembre 2026.' },
       { p: 'Summer Body n’a ni compte ni serveur propre. Ce que tu saisis reste sur ton appareil. Nous ne pouvons pas le voir.' },
       { h: 'Ce que l’application garde sur ton appareil' },
       { ul: [
         'Ton profil : poids, taille, âge, sexe, objectif et activité',
         'Tes allergies, intolérances et préférences alimentaires',
-        'Ton programme et les séances que tu as faites',
+        'Ton programme, les séances que tu as faites et leur difficulté pour toi',
         'Tes mesures, verres d’eau et repas cochés',
         'Tes réglages, comme la langue, l’affichage et l’heure du rappel',
         'Si tu as acheté le plan de repas personnel',

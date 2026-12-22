@@ -5,6 +5,8 @@ import { EASIER } from '../data/variants';
 import { pick, t, td } from '../i18n';
 import type { Exercise } from '../lib/types';
 import { Figure } from './Figure';
+import { MovingFigure } from './MovingFigure';
+import { moveOf } from '../data/moves';
 
 /** Klein voorbeeld naast de naam: de houding waar de oefening om draait. */
 export function ExerciseThumb({ name }: { name: string }) {
@@ -37,6 +39,7 @@ export function ExerciseGuide({ exercise, onClose }: { exercise: Exercise; onClo
           <h2 id="uitleg" tabIndex={-1} autoFocus>{td(exercise.name)}</h2>
           <button className="icon-btn" aria-label={t('Sluiten')} onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
         </div>
+        {moveOf(exercise.name) && <MovingFigure key={exercise.name} name={exercise.name} />}
         <ol className="frames">
           {(HOWTO[exercise.name] ?? []).map(([pose, ...text], i) => (
             <li key={i}><Figure pose={pose} /><p>{pick(...text)}</p></li>

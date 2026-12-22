@@ -3,10 +3,14 @@ import { t } from '../i18n';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { FoodFields } from '../components/FoodFields';
 import { LanguageSwitch } from '../components/Language';
-import { PlanFields, ProfileFields } from '../components/fields';
+import { Choice, PlanFields, ProfileFields } from '../components/fields';
 import { SunHero } from '../components/SunHero';
-import { toDateKey } from '../lib/program';
+import { DAYS, toDateKey } from '../lib/program';
+import type { Kind } from '../lib/types';
 import { useStore } from '../store';
+
+/** Het niveau om mee te beginnen: nieuw betekent ruim een derde minder herhalingen. */
+const START = { nieuw: -3, soms: 0, vaak: 2 };
 
 export function Setup() {
   const { state, today, update, startDemo } = useStore();
@@ -16,6 +20,7 @@ export function Setup() {
   const [plan, setPlan] = useState(state.plan);
   const [food, setFood] = useState(state.food);
   const [lowImpact, setLowImpact] = useState(state.lowImpact);
+  const [start, setStart] = useState<keyof typeof START>('soms');
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -26,7 +31,7 @@ export function Setup() {
 
   const finish = () => {
     const startDate = toDateKey(today);
-    update({ profile, food, lowImpact, plan: { ...plan, startDate }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
+    update({ profile, food, lowImpact, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
     navigate('/');
   };
 
@@ -61,6 +66,16 @@ export function Setup() {
             <h2 ref={heading} tabIndex={-1}>{t('Je schema')}</h2>
             <p className="muted">{t('Laat zeker één rustdag per week. Spieren groeien tussen de trainingen door.')}</p>
             <PlanFields value={plan} onChange={setPlan} />
+            <Choice
+              legend={t('Hoe vaak doe je nu aan krachttraining?')}
+              value={start}
+              options={[
+                { key: 'nieuw', name: t('Nog niet'), description: t('Je begint met minder herhalingen') },
+                { key: 'soms', name: t('Af en toe'), description: t('Je volgt het gewone schema') },
+                { key: 'vaak', name: t('Elke week'), description: t('Je begint met meer herhalingen') },
+              ]}
+              onChange={setStart}
+            />
             <label className="check"><input type="checkbox" checked={lowImpact} onChange={(e) => setLowImpact(e.target.checked)} /> {t('Oefeningen zonder springen, beter voor knieën en buren')}</label>
             <p className="notice">{t('Heb je een blessure of een aandoening? Overleg dan eerst met je huisarts.')}</p>
             <div className="btn-row">

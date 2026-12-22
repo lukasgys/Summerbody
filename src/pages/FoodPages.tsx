@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { t, td, type Key } from '../i18n';
 import { Link, useNavigate } from 'react-router';
 import { AllergyNotice, FoodFields, FoodPicker } from '../components/FoodFields';
 import { Choice, Range } from '../components/fields';
 import { isCancel, ANDROID } from '../lib/native';
-import { plate, portionFactor, weekMenu } from '../lib/meals';
+import { adapt, plate, portionFactor, weekMenu } from '../lib/meals';
+import { recipes } from '../data/recipes';
 import { dailyTarget, SLOTS } from '../lib/nutrition';
 import { mondayOf, toDateKey } from '../lib/program';
 import { buyPlus, checkPlus, plusPrice } from '../lib/plus';
@@ -15,12 +17,24 @@ export function FoodPreferences() {
   const { state, update } = useStore();
   const navigate = useNavigate();
   const [food, setFood] = useState(state.food);
+  const favorites = recipes.filter((r) => r.id in food.liked).flatMap((r) => adapt(r, food) ?? []);
   return (
     <div className="page narrow">
       <Link className="back" to="/nutrition">{t('Terug naar voeding')}</Link>
       <h1>{t('Allergieën en voorkeuren')}</h1>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); update({ food }); navigate('/nutrition'); }}>
         <FoodFields value={food} onChange={setFood} />
+        <fieldset className="picker">
+          <legend>{t('Favoriete gerechten')}</legend>
+          <p className="muted">{favorites.length ? t('Deze komen vaker in je menu.') : t('Tik bij Voeding op het hartje van een gerecht om het vaker te eten.')}</p>
+          {favorites.length > 0 && (
+            <div className="picked">
+              {favorites.map(({ id, name }) => (
+                <button key={id} type="button" aria-label={t('{name} weghalen', { name })} onClick={() => { const { [id]: _, ...liked } = food.liked; setFood({ ...food, liked }); }}>{name} <X aria-hidden="true" /></button>
+              ))}
+            </div>
+          )}
+        </fieldset>
         <div className="save-bar">
           <button type="button" className="btn" onClick={() => navigate('/nutrition')}>{t('Annuleer')}</button>
           <button className="btn primary">{t('Pas mijn menu aan')}</button>

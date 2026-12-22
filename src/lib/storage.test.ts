@@ -22,7 +22,7 @@ describe('opslag', () => {
     localStorage.setItem('userProfile', JSON.stringify({ weight: 70, height: 170, age: 30, gender: 'female', goal: 'bulk', activityLevel: 'light' }));
     const s = migrateV1()!;
     expect(s.plan.trainingDays).toEqual(['monday', 'friday']);
-    expect(s.completions).toEqual([{ week: 2, day: 'friday', date: '2026-03-13' }]);
+    expect(s.completions).toEqual([{ week: 2, day: 'friday', date: '2026-03-13', kind: 'friday' }]);
     expect(s.profile.activity).toBe('light');
   });
   it('weigert een onbruikbare back-up', () => {

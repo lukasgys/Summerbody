@@ -4,21 +4,23 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { SunHero } from '../components/SunHero';
-import { applyImpact } from '../data/variants';
+import { MoveWorkout } from '../components/MoveWorkout';
 import { workouts } from '../data/workouts';
 import { SLOTS } from '../lib/nutrition';
-import type { Exercise } from '../lib/types';
+import { levelOf, trainingOf } from '../lib/level';
+import type { DayKey, Exercise, Kind } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
 import {
-  currentWeek, dateOf, dayKeyOf, dayName, DAYS, daysLeft, doneInWeek, estimateMinutes, exercisesFor,
-  isDone, isFinished, nextSession, phaseOf, streak, toDateKey, workoutId,
+  currentWeek, dateOf, dayKeyOf, dayName, DAYS, daysLeft, doneInWeek, estimateMinutes,
+  isDone, isFinished, nextSession, phaseOf, schedule, streak, toDateKey,
 } from '../lib/program';
 import { useStore } from '../store';
 
 const WATER_GOAL = 8;
 
 export function Today() {
-  const { state, today, todayKey, setWater, toggleMeal, update } = useStore();
+  const { state, today, todayKey, setWater, toggleMeal, update, moveWorkout } = useStore();
+  const [moved, setMoved] = useState<DayKey | null>(null);
   const [guide, setGuide] = useState<Exercise | null>(null);
   const { plan, completions } = state;
   const week = currentWeek(plan, today);
@@ -28,10 +30,12 @@ export function Today() {
   const left = daysLeft(plan, today);
   const row = streak(plan, completions, today);
 
-  const training = !finished && plan.trainingDays.includes(day);
+  const days = schedule(plan, week);
+  const training = !finished && days[day].planned;
   const done = isDone(completions, week, day);
-  const exercises = applyImpact(exercisesFor(day, week, plan.totalWeeks), state.lowImpact);
-  const started = (state.sets[workoutId(week, day)] ?? []).some((n) => n > 0);
+  const { id, kind, exercises } = trainingOf(state, week, day);
+  const missed = DAYS.map((d) => d.key).find((key) => days[key].planned && !isDone(completions, week, key) && toDateKey(dateOf(plan, week, key)) < todayKey && toDateKey(dateOf(plan, week, key)) >= plan.startDate);
+  const started = (state.sets[id] ?? []).some((n) => n > 0);
   const next = nextSession(plan, completions, today);
 
   const { target, plates } = useMenu(day);
@@ -55,13 +59,13 @@ export function Today() {
             <>
               <h2 id="nu">{t('Klaar voor een nieuwe ronde?')}</h2>
               <p>{t('Je metingen blijven bewaard. De trainingen beginnen opnieuw bij week 1.')}</p>
-              <button className="btn primary" onClick={() => update({ plan: { ...plan, startDate: todayKey }, completions: [], sets: {} })}>
+              <button className="btn primary" onClick={() => update({ plan: { ...plan, startDate: todayKey, moves: [] }, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, levelOf(state, d.key)])), completions: [], sets: {} })}>
                 {t('Start een nieuw programma')}
               </button>
             </>
           ) : training ? (
             <>
-              <h2 id="nu">{td(workouts[day].title)}</h2>
+              <h2 id="nu">{td(workouts[kind].title)}</h2>
               <p>{done ? t('Klaar voor vandaag. Goed gedaan.') : t('{n} oefeningen, ongeveer {min} minuten', { n: exercises.length, min: estimateMinutes(exercises) })}</p>
               <ol className="preview">
                 {exercises.map((e) => (
@@ -73,12 +77,19 @@ export function Today() {
               <Link className={`btn ${done ? '' : 'primary'}`} to={`/workout/${week}/${day}`}>
                 {done ? t('Bekijk de workout') : started ? t('Ga verder met trainen') : t('Start de workout')}
               </Link>
+              <MoveWorkout week={week} day={day} onMoved={setMoved} />
             </>
           ) : (
             <>
               <h2 id="nu">{t('Rustdag')}</h2>
-              <p>{next ? t('Volgende training: {day}, {title}.', { day: midSentence(dayName(next.day)), title: td(workouts[next.day].title).toLowerCase() }) : t('Alle trainingen zijn gedaan.')}</p>
-              <Link className="btn" to={`/workout/${week}/sunday`}>{t('Doe een rustige herstelsessie')}</Link>
+              {moved && <p role="status">{t('Je training staat nu op {day}.', { day: midSentence(dayName(moved)) })}</p>}
+              <p>{next ? t('Volgende training: {day}, {title}.', { day: midSentence(dayName(next.day)), title: td(workouts[next.kind].title).toLowerCase() }) : t('Alle trainingen zijn gedaan.')}</p>
+              {done ? <Link className="btn" to={`/workout/${week}/${day}`}>{t('Bekijk de workout')}</Link> : (
+                <>
+                  {missed && <button className="btn primary" onClick={() => moveWorkout(week, missed, day)}>{t('Haal {day} vandaag in', { day: midSentence(dayName(missed)) })}</button>}
+                  <Link className="btn" to={`/workout/${week}/${day}/sunday`}>{t('Doe een rustige herstelsessie')}</Link>
+                </>
+              )}
             </>
           )}
         </section>
@@ -90,7 +101,7 @@ export function Today() {
           </div>
           <ol className="week-strip">
             {DAYS.map((d) => {
-              const planned = plan.trainingDays.includes(d.key);
+              const planned = days[d.key].planned;
               const isToday = d.key === day && !finished;
               const ok = isDone(completions, week, d.key);
               const missed = planned && !ok && toDateKey(dateOf(plan, week, d.key)) < todayKey && toDateKey(dateOf(plan, week, d.key)) >= plan.startDate;

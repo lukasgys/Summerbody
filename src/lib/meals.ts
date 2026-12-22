@@ -13,7 +13,7 @@ export const DIETS: { key: Diet; name: string; description?: string }[] = locali
   { key: 'veganistisch', name: 'Veganistisch', description: 'Niets van dieren' },
 ], 'name', 'description');
 
-export const defaultFood = (): FoodPrefs => ({ diet: 'alles', avoid: [], dislikes: [], moments: 4, showKcal: false, swaps: {} });
+export const defaultFood = (): FoodPrefs => ({ diet: 'alles', avoid: [], dislikes: [], moments: 4, showKcal: false, swaps: {}, liked: {} });
 export const defaultCustom = (): CustomPlan => ({
   on: false, favorites: [], maxMinutes: 30, cookTwice: false, sameBreakfast: false, persons: 1, seed: 1,
 });
@@ -118,6 +118,9 @@ function random(seed: number) {
   };
 }
 
+/** Een nieuw hartje telt pas vanaf de volgende week, zodat het menu en de boodschappen van nu blijven kloppen. */
+const isLiked = (id: string, prefs: FoodPrefs, monday: string) => prefs.liked[id] !== undefined && prefs.liked[id] < monday;
+
 /** Kiest gerechten op maat: favorieten vaker, zonder steeds hetzelfde te eten. */
 function customWeek(prefs: FoodPrefs, plan: CustomPlan, monday: string): WeekMenu {
   const next = random(plan.seed * 7919 + Number(monday.replaceAll('-', '')));
@@ -138,7 +141,8 @@ function customWeek(prefs: FoodPrefs, plan: CustomPlan, monday: string): WeekMen
           (d.id === previous?.id ? 20 : 0) +
           (today.includes(d.id) ? 20 : 0) +
           d.changed -
-          Math.min(2, d.ingredients.filter((x) => plan.favorites.includes(x.food)).length) * 9 +
+          Math.min(2, d.ingredients.filter((x) => plan.favorites.includes(x.food)).length) * 9 -
+          (isLiked(d.id, prefs, monday) ? 14 : 0) +
           next() * 4;
         previous = pool.map((d) => ({ d, s: score(d) })).sort((a, b) => a.s - b.s)[0]?.d;
       }
@@ -150,14 +154,18 @@ function customWeek(prefs: FoodPrefs, plan: CustomPlan, monday: string): WeekMen
   return week;
 }
 
-/** Het gewone weekmenu: elke week hetzelfde, aangepast aan wat iemand niet eet. */
-function basicWeek(prefs: FoodPrefs): WeekMenu {
+/** Het gewone weekmenu: elke week hetzelfde, aangepast aan wat iemand niet eet. Favorieten staan er drie dagen per week op. */
+function basicWeek(prefs: FoodPrefs, monday: string): WeekMenu {
   const week = Object.fromEntries(DAYS.map((d) => [d.key, {}])) as WeekMenu;
   for (const slot of slotsFor(prefs.moments)) {
     const pool = options(slot, prefs);
+    const favorites = pool.filter((d) => isLiked(d.id, prefs, monday));
+    const others = pool.filter((d) => !favorites.includes(d));
     const offset = slot === 'snack1' ? Math.ceil(pool.length / 2) : 0;
     DAYS.forEach((day, i) => {
-      if (pool.length) week[day.key][slot] = pool[(i + offset) % pool.length];
+      const turn = slot === 'snack1' ? i % 2 === 0 && i < 6 : i % 2 === 1;
+      const list = others.length && favorites.length ? (turn ? favorites : others) : pool;
+      if (list.length) week[day.key][slot] = list === favorites ? list[(i >> 1) % list.length] : list[(i + offset) % list.length];
     });
   }
   return week;
@@ -168,7 +176,7 @@ export const swapKey = (day: DayKey, slot: MealSlot, custom: boolean, monday: st
 
 export function weekMenu(prefs: FoodPrefs, plan: CustomPlan, plus: boolean, monday: string): WeekMenu {
   const custom = plus && plan.on;
-  const week = custom ? customWeek(prefs, plan, monday) : basicWeek(prefs);
+  const week = custom ? customWeek(prefs, plan, monday) : basicWeek(prefs, monday);
   for (const { key: day } of DAYS) {
     for (const slot of slotsFor(prefs.moments)) {
       const recipe = recipes.find((r) => r.id === prefs.swaps[swapKey(day, slot, custom, monday)]);

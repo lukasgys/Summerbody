@@ -1,6 +1,6 @@
 import { workouts } from '../data/workouts';
 import { localize, t } from '../i18n';
-import type { Completion, DayKey, Exercise, Plan } from './types';
+import type { Completion, DayKey, Exercise, Kind, Plan } from './types';
 
 export const DAYS: { key: DayKey; name: string; short: string }[] = localize<{ key: DayKey; name: string; short: string }>([
   { key: 'monday', name: 'Maandag', short: 'Ma' },
@@ -86,11 +86,49 @@ export function phases(totalWeeks: number): Phase[] {
 export const phaseOf = (totalWeeks: number, week: number) =>
   phases(totalWeeks).find((p) => week >= p.from && week <= p.to) ?? phases(totalWeeks)[0];
 
-/** De oefeningen van een dag, zwaarder naarmate het programma vordert. */
-export function exercisesFor(day: DayKey, week: number, totalWeeks: number): Exercise[] {
-  const { exercises } = workouts[day];
+/** De belangrijkste trainingen eerst: met weinig dagen komen toch alle grote spiergroepen aan bod. */
+const SPLIT: Record<number, Kind[]> = {
+  1: ['friday'],
+  2: ['tuesday', 'thursday'],
+  3: ['monday', 'tuesday', 'thursday'],
+  4: ['monday', 'tuesday', 'thursday', 'friday'],
+  5: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+  6: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+  7: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+};
+
+export type Schedule = Record<DayKey, { kind: Kind; planned: boolean }>;
+
+/** Welke training op welke dag valt. De trainingen die overblijven staan als extra op de rustdagen. */
+export function schedule(plan: Plan, week: number): Schedule {
+  const days = sortDays(plan.trainingDays);
+  const kinds = SPLIT[days.length];
+  const target = (from: DayKey) => plan.moves?.find((m) => m.week === week && m.from === from)?.to ?? from;
+  // Botst een verplaatsing met later gewijzigde dagen, dan geldt weer het gewone schema.
+  const ok = new Set(days.map(target)).size === days.length;
+  const taken = new Map(days.map((day, i) => [ok ? target(day) : day, kinds[i]]));
+  const extra = DAYS.map((d) => d.key).filter((k) => !kinds.includes(k));
+  return Object.fromEntries(
+    DAYS.map(({ key }) => [key, taken.has(key) ? { kind: taken.get(key)!, planned: true } : { kind: extra.shift()!, planned: false }]),
+  ) as Schedule;
+}
+
+/** Vrije dagen in dezelfde week waar een training nog naartoe kan. */
+export function moveTargets(plan: Plan, completions: Completion[], week: number, day: DayKey, today: Date): DayKey[] {
+  const days = schedule(plan, week);
+  if (!days[day].planned || isDone(completions, week, day)) return [];
+  const from = toDateKey(today);
+  return DAYS.map((d) => d.key).filter((key) => {
+    const date = toDateKey(dateOf(plan, week, key));
+    return !days[key].planned && !isDone(completions, week, key) && date >= from && date >= plan.startDate;
+  });
+}
+
+/** De oefeningen van een training, zwaarder naarmate het programma vordert. */
+export function exercisesFor(kind: Kind, week: number, totalWeeks: number): Exercise[] {
+  const { exercises } = workouts[kind];
   const phase = phaseOf(totalWeeks, week).index;
-  if (phase === 0 || day === 'sunday') return exercises;
+  if (phase === 0 || kind === 'sunday') return exercises;
   return exercises.map((exercise, i) => ({
     ...exercise,
     sets: i < 3 ? exercise.sets + 1 : exercise.sets,
@@ -108,17 +146,20 @@ export function estimateMinutes(exercises: Exercise[]): number {
   return Math.max(5, Math.round(seconds / 300) * 5);
 }
 
-export const workoutId = (week: number, day: DayKey) => `${week}-${day}`;
+export const workoutId = (week: number, day: DayKey, kind: Kind) => `${week}-${day}-${kind}`;
 
 export const isDone = (completions: Completion[], week: number, day: DayKey) =>
   completions.some((c) => c.week === week && c.day === day);
 
-export const doneInWeek = (completions: Completion[], plan: Plan, week: number) =>
-  plan.trainingDays.filter((day) => isDone(completions, week, day)).length;
+export const doneInWeek = (completions: Completion[], plan: Plan, week: number) => {
+  const days = schedule(plan, week);
+  return DAYS.filter((d) => days[d.key].planned && isDone(completions, week, d.key)).length;
+};
 
 export interface Session {
   week: number;
   day: DayKey;
+  kind: Kind;
   date: Date;
 }
 
@@ -127,9 +168,11 @@ export function sessions(plan: Plan): Session[] {
   const start = fromDateKey(plan.startDate);
   const list: Session[] = [];
   for (let week = 1; week <= plan.totalWeeks; week++) {
-    for (const day of sortDays(plan.trainingDays)) {
+    const days = schedule(plan, week);
+    for (const { key: day } of DAYS) {
+      if (!days[day].planned) continue;
       const date = dateOf(plan, week, day);
-      if (date >= start) list.push({ week, day, date });
+      if (date >= start) list.push({ week, day, kind: days[day].kind, date });
     }
   }
   return list;

@@ -1,4 +1,6 @@
-import { addDays, dateOf, exercisesFor, mondayOf, sessions, sortDays, toDateKey, workoutId } from './program';
+import { addDays, dateOf, DAYS, exercisesFor, mondayOf, sessions, sortDays, toDateKey, workoutId } from './program';
+import { recipes } from '../data/recipes';
+import { levelOf } from './level';
 import { deviceLang, isLang } from '../i18n';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
 import { defaultCustom, defaultFood, DIETS } from './meals';
@@ -18,6 +20,7 @@ export function defaultState(today = new Date()): AppState {
     food: defaultFood(),
     custom: defaultCustom(),
     lowImpact: false,
+    levels: {},
     reminder: null,
     completions: [],
     sets: {},
@@ -56,7 +59,7 @@ export function migrateV1(today = new Date()): AppState | undefined {
   }
   state.completions = (read('completedWorkouts') ?? [])
     .filter((c: any) => oldDays[c.dayIndex])
-    .map((c: any): Completion => ({ week: c.weekNumber, day: oldDays[c.dayIndex], date: toDateKey(new Date(c.date)) }));
+    .map((c: any): Completion => ({ week: c.weekNumber, day: oldDays[c.dayIndex], date: toDateKey(new Date(c.date)), kind: oldDays[c.dayIndex] }));
   state.food = { ...state.food, moments: 5, showKcal: true };
   const old = read('measurements');
   if (old) {
@@ -91,6 +94,20 @@ function cleanFood(food: FoodPrefs): FoodPrefs {
     dislikes: knownFoods(food.dislikes),
     moments: [3, 4, 5].includes(food.moments) ? food.moments : 4,
     swaps: food.swaps ?? {},
+    liked: Object.fromEntries(Object.entries(food.liked ?? {}).filter(([id, date]) => typeof date === 'string' && recipes.some((r) => r.id === id))),
+  };
+}
+
+const isDay = (value: unknown): value is DayKey => DAYS.some((d) => d.key === value);
+
+/** Tot versie 3.1 hing elke training vast aan haar weekdag. Afgeronde trainingen houden dus die inhoud. */
+function cleanTraining(value: any) {
+  return {
+    completions: value.completions
+      .filter((c: any) => isDay(c?.day))
+      .map((c: any): Completion => ({ ...c, kind: isDay(c.kind) ? c.kind : c.day, level: Number.isInteger(c.level) ? c.level : undefined })),
+    sets: Object.fromEntries(Object.entries(value.sets ?? {}).map(([id, row]) => [id.split('-').length === 2 ? `${id}-${id.split('-')[1]}` : id, row])) as AppState['sets'],
+    levels: Object.fromEntries(Object.entries(value.levels ?? {}).filter(([kind, level]) => isDay(kind) && Number.isInteger(level))) as AppState['levels'],
   };
 }
 
@@ -111,12 +128,16 @@ export function parseState(value: any): AppState | undefined {
     ...value,
     // Wie de app al gebruikte voor er een taalkeuze was, houdt het Nederlands.
     lang: isLang(value.lang) ? value.lang : 'nl',
-    plan: { ...value.plan, trainingDays: sortDays(value.plan.trainingDays) },
+    plan: {
+      ...value.plan,
+      trainingDays: sortDays(value.plan.trainingDays),
+      moves: Array.isArray(value.plan.moves) ? value.plan.moves.filter((m: any) => isDay(m?.from) && isDay(m?.to)) : [],
+    },
     profile: { ...base.profile, ...value.profile },
     // Wie de app al gebruikte, houdt vijf eetmomenten en ziet zijn calorieën nog.
     food: value.food ? cleanFood({ ...base.food, ...value.food }) : { ...base.food, moments: 5, showKcal: true },
     custom: { ...base.custom, ...value.custom, favorites: knownFoods(value.custom?.favorites) },
-    sets: value.sets ?? {},
+    ...cleanTraining(value),
     water: value.water ?? {},
     meals: value.meals ?? {},
   };
@@ -148,13 +169,14 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
   state.lang = lang;
   state.plan = { startDate: toDateKey(start), totalWeeks: 12, trainingDays: ['monday', 'tuesday', 'thursday', 'saturday'] };
   state.profile = { weight: 77, height: 180, age: 24, gender: 'male', goal: 'cut', activity: 'moderate' };
+  state.levels = { monday: -3, tuesday: -2, thursday: -2, friday: -2 };
   const todayKey = toDateKey(today);
   sessions(state.plan)
     .filter((s) => toDateKey(s.date) < todayKey)
     .forEach((s, i) => {
       if (i === 3 || i === 8) return;
-      state.completions.push({ week: s.week, day: s.day, date: toDateKey(s.date) });
-      state.sets[workoutId(s.week, s.day)] = exercisesFor(s.day, s.week, 12).map((e) => e.sets);
+      state.completions.push({ week: s.week, day: s.day, date: toDateKey(s.date), kind: s.kind, level: levelOf(state, s.kind), feel: s.week % 2 ? 'easy' : 'good' });
+      state.sets[workoutId(s.week, s.day, s.kind)] = exercisesFor(s.kind, s.week, 12).map((e) => e.sets);
     });
   const weights = [80.2, 79.6, 79.1, 78.3, 77.0];
   state.measurements = weights.map((weight, i) => ({
@@ -163,7 +185,7 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
     waist: [90, 89.5, 89, 88, 87][i],
     chest: [98, 98, 98.5, 99, 99][i],
   }));
-  state.food = { ...state.food, avoid: ['lactose', 'noten'], dislikes: ['champignons'], showKcal: true };
+  state.food = { ...state.food, avoid: ['lactose', 'noten'], dislikes: ['champignons'], showKcal: true, liked: { 'kip-rijst': toDateKey(start) } };
   state.custom = { ...state.custom, on: true, favorites: ['kip', 'pasta', 'zoeteAardappel'] };
   state.water[todayKey] = 3;
   state.meals[todayKey] = ['breakfast'];

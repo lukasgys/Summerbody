@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { t } from '../i18n';
+import { t, td } from '../i18n';
+import { workouts } from '../data/workouts';
 import { ACTIVITIES, GOALS } from '../lib/nutrition';
-import { DAYS, sortDays } from '../lib/program';
+import { DAYS, schedule, sortDays } from '../lib/program';
 import type { DayKey, Plan, Profile } from '../lib/types';
 
 export function Choice<T extends string>({ legend, value, options, onChange, columns }: {
@@ -80,6 +81,7 @@ export function PlanFields({ value, onChange, children }: { value: Plan; onChang
     if (on && value.trainingDays.length === 1) return;
     onChange({ ...value, trainingDays: sortDays(on ? value.trainingDays.filter((d) => d !== day) : [...value.trainingDays, day]) });
   };
+  const days = schedule({ ...value, moves: [] }, 1);
   return (
     <>
       <fieldset className="day-picker">
@@ -93,6 +95,9 @@ export function PlanFields({ value, onChange, children }: { value: Plan; onChang
           ))}
         </div>
       </fieldset>
+      <dl className="split" aria-label={t('Je trainingen')}>
+        {DAYS.filter((d) => days[d.key].planned).map((d) => <div key={d.key}><dt>{d.name}</dt><dd>{td(workouts[days[d.key].kind].title)}</dd></div>)}
+      </dl>
       <Range label={t('Duur')} value={value.totalWeeks} unit={t('weken')} min={4} max={24} onChange={(totalWeeks) => onChange({ ...value, totalWeeks })} />
       {children}
     </>

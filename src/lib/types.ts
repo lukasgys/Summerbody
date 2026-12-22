@@ -12,6 +12,9 @@ export interface Exercise {
   tip: string;
 }
 
+/** Welke training het is. Elke training heet naar de dag waarop ze in het volledige schema staat. */
+export type Kind = DayKey;
+
 export interface Workout {
   title: string;
   exercises: Exercise[];
@@ -32,6 +35,8 @@ export interface FoodPrefs {
   showKcal: boolean;
   /** Zelf gekozen gerechten: "dag-moment" of, bij een eigen schema, "maandag|dag-moment". */
   swaps: Record<string, string>;
+  /** Favoriete gerechten, met de maandag van de week waarin ze gekozen zijn. */
+  liked: Record<string, string>;
 }
 
 /** Wensen voor het eigen voedingsschema. */
@@ -63,13 +68,22 @@ export interface Plan {
   startDate: string;
   totalWeeks: number;
   trainingDays: DayKey[];
+  /** Trainingen die voor één week naar een andere dag gaan. */
+  moves?: { week: number; from: DayKey; to: DayKey }[];
 }
+
+/** Hoe zwaar een training aanvoelde. */
+export type Feel = 'easy' | 'good' | 'hard';
 
 export interface Completion {
   week: number;
   day: DayKey;
   /** Dag waarop de workout is afgerond, als JJJJ-MM-DD. */
   date: string;
+  kind: Kind;
+  /** Het niveau waarop getraind is; 0 is het gewone schema. */
+  level?: number;
+  feel?: Feel;
 }
 
 export interface Measurement {
@@ -96,7 +110,9 @@ export interface AppState {
   /** Uur van de herinnering op trainingsdagen (UU:MM), alleen in de Android-app. */
   reminder: string | null;
   completions: Completion[];
-  /** Afgevinkte sets per workout: "week-dag" -> aantal sets per oefening. */
+  /** Niveau per training bij de start van het programma. */
+  levels: Partial<Record<Kind, number>>;
+  /** Afgevinkte sets per workout: "week-dag-training" -> aantal sets per oefening. */
   sets: Record<string, number[]>;
   measurements: Measurement[];
   /** Glazen water per dag (JJJJ-MM-DD). */

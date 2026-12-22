@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { locale, localize, midSentence, t, td } from '../i18n';
-import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, sessions, streak, toDateKey } from '../lib/program';
+import { workouts } from '../data/workouts';
+import { levelOf, repsAt } from '../lib/level';
+import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessions, streak, toDateKey } from '../lib/program';
 import type { DayKey, Measurement } from '../lib/types';
 import { useStore } from '../store';
 
@@ -16,7 +18,7 @@ export function Progress() {
   const status = (week: number, day: DayKey) => {
     const key = toDateKey(dateOf(plan, week, day));
     if (isDone(completions, week, day)) return 'done';
-    if (!plan.trainingDays.includes(day) || key < plan.startDate) return 'rest';
+    if (!schedule(plan, week)[day].planned || key < plan.startDate) return 'rest';
     return key < todayKey ? 'missed' : 'planned';
   };
   const STATUS = { done: 'gedaan', rest: 'rust', missed: 'gemist', planned: 'gepland' };
@@ -71,8 +73,36 @@ export function Progress() {
         </ul>
       </section>
 
+      <Levels />
       <Measurements />
     </div>
+  );
+}
+
+/** Per training de eerste oefening: het aantal van de eerste keer naast dat van de volgende keer. */
+function Levels() {
+  const { state } = useStore();
+  const rows = DAYS.map((d) => d.key).filter((kind) => kind !== 'sunday').flatMap((kind) => {
+    const first = state.completions.filter((c) => c.kind === kind).sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (!first) return [];
+    const [exercise] = workouts[kind].exercises;
+    return [{ kind, name: exercise.name, from: repsAt(exercise, kind, first.level ?? 0), now: repsAt(exercise, kind, levelOf(state, kind)) }];
+  });
+  return (
+    <section aria-labelledby="niveau">
+      <h2 id="niveau">{t('Jouw niveau')}</h2>
+      <p className="muted">{rows.length ? t('Dit pas je aan door na een training te zeggen hoe zwaar ze was.') : t('Na je eerste training zie je hier hoeveel herhalingen je doet.')}</p>
+      {rows.length > 0 && (
+        <dl className="compare">
+          {rows.map((r) => (
+            <div key={r.kind}>
+              <dt>{td(workouts[r.kind].title)}</dt>
+              <dd><strong>{td(r.name)}: {td(r.now)}</strong>{r.from !== r.now && <span>{t('begonnen met {reps}', { reps: td(r.from) })}</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
   );
 }
 

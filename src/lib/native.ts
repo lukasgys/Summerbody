@@ -1,4 +1,4 @@
-import { DAYS, isFinished } from './program';
+import { sessions } from './program';
 import { t } from '../i18n';
 import type { Plan, Theme } from './types';
 
@@ -43,28 +43,44 @@ export async function askNotifications(): Promise<boolean> {
   return (await LocalNotifications.requestPermissions()).display === 'granted';
 }
 
-/** Zet de wekelijkse herinneringen gelijk met het schema. */
+/** Android staat maar een beperkt aantal geplande meldingen toe. */
+const MAX_REMINDERS = 60;
+
+/** Zet een herinnering op elke komende trainingsdag, ook als een training verplaatst is. */
 export async function syncReminders(time: string | null, plan: Plan, today: Date): Promise<void> {
   if (!ANDROID) return;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
-    await LocalNotifications.cancel({ notifications: DAYS.map((_, i) => ({ id: i + 1 })) });
-    if (!time || isFinished(plan, today)) return;
+    const { notifications: old } = await LocalNotifications.getPending();
+    if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
+    if (!time) return;
     const [hour, minute] = time.split(':').map(Number);
+    const moments = sessions(plan)
+      .map(({ date }) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute))
+      .filter((at) => at.getTime() > Math.max(Date.now(), today.getTime()))
+      .slice(0, MAX_REMINDERS);
+    if (!moments.length) return;
     await LocalNotifications.schedule({
-      notifications: plan.trainingDays.map((day) => {
-        const index = DAYS.findIndex((d) => d.key === day);
-        return {
-          id: index + 1,
-          title: t('Tijd om te trainen'),
-          body: t('Je workout van vandaag staat klaar.'),
-          // Capacitor telt vanaf zondag = 1.
-          schedule: { on: { weekday: ((index + 1) % 7) + 1, hour, minute } },
-        };
-      }),
+      notifications: moments.map((at, i) => ({
+        id: i + 1,
+        title: t('Tijd om te trainen'),
+        body: t('Je workout van vandaag staat klaar.'),
+        schedule: { at, allowWhileIdle: true },
+      })),
     });
   } catch (error) {
     console.error('Herinneringen instellen lukte niet', error);
+  }
+}
+
+/** Houdt het scherm aan tijdens een training. */
+export async function keepAwake(on: boolean): Promise<void> {
+  if (!ANDROID) return;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    await registerPlugin<{ set(options: { on: boolean }): Promise<void> }>('KeepAwake').set({ on });
+  } catch (error) {
+    console.error('Scherm aanhouden lukte niet', error);
   }
 }
 

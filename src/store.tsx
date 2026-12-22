@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setLang, t } from './i18n';
-import { exercisesFor, toDateKey, workoutId } from './lib/program';
+import { schedule, toDateKey, workoutId } from './lib/program';
+import { trainingOf } from './lib/level';
 import { syncBars, syncReminders } from './lib/native';
 import { checkPlus, savedPlus, SHOW_CUSTOM } from './lib/plus';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
-import type { AppState, DayKey, MealSlot, Measurement } from './lib/types';
+import type { AppState, DayKey, Feel, Kind, MealSlot, Measurement } from './lib/types';
 
 interface Store {
   state: AppState;
@@ -14,8 +15,10 @@ interface Store {
   plus: boolean;
   setPlus: (plus: boolean) => void;
   update: (patch: Partial<AppState>) => void;
-  setSets: (week: number, day: DayKey, exercise: number, done: number) => void;
-  toggleWorkout: (week: number, day: DayKey) => void;
+  setSets: (week: number, day: DayKey, exercise: number, done: number, kind?: Kind) => void;
+  toggleWorkout: (week: number, day: DayKey, kind?: Kind) => void;
+  setFeel: (week: number, day: DayKey, feel: Feel) => void;
+  moveWorkout: (week: number, day: DayKey, to: DayKey) => void;
   setWater: (glasses: number) => void;
   toggleMeal: (slot: MealSlot) => void;
   addMeasurement: (m: Measurement) => void;
@@ -76,31 +79,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       plus,
       setPlus,
       update: (patch) => setState((s) => ({ ...s, ...patch })),
-      setSets: (week, day, exercise, done) =>
+      setSets: (week, day, exercise, done, asked) =>
         setState((s) => {
-          const id = workoutId(week, day);
-          const exercises = exercisesFor(day, week, s.plan.totalWeeks);
+          const { id, kind, level, exercises, completion } = trainingOf(s, week, day, asked);
           const row = exercises.map((_, i) => (i === exercise ? done : (s.sets[id]?.[i] ?? 0)));
           const complete = exercises.every((e, i) => row[i] >= e.sets);
-          const others = s.completions.filter((c) => !(c.week === week && c.day === day));
+          const others = s.completions.filter((c) => c !== completion);
           return {
             ...s,
             sets: { ...s.sets, [id]: row },
-            completions: complete ? [...others, { week, day, date: todayKey }] : others,
+            completions: complete ? [...others, completion ?? { week, day, date: todayKey, kind, level }] : others,
           };
         }),
-      toggleWorkout: (week, day) =>
+      toggleWorkout: (week, day, asked) =>
         setState((s) => {
-          const id = workoutId(week, day);
-          const done = s.completions.some((c) => c.week === week && c.day === day);
+          const { id, kind, level, exercises, completion } = trainingOf(s, week, day, asked);
           const { [id]: _, ...rest } = s.sets;
-          return done
-            ? { ...s, sets: rest, completions: s.completions.filter((c) => !(c.week === week && c.day === day)) }
+          return completion
+            ? { ...s, sets: rest, completions: s.completions.filter((c) => c !== completion) }
             : {
                 ...s,
-                sets: { ...s.sets, [id]: exercisesFor(day, week, s.plan.totalWeeks).map((e) => e.sets) },
-                completions: [...s.completions, { week, day, date: todayKey }],
+                sets: { ...s.sets, [id]: exercises.map((e) => e.sets) },
+                completions: [...s.completions, { week, day, date: todayKey, kind, level }],
               };
+        }),
+      setFeel: (week, day, feel) =>
+        setState((s) => ({ ...s, completions: s.completions.map((c) => (c.week === week && c.day === day ? { ...c, feel } : c)) })),
+      moveWorkout: (week, day, to) =>
+        setState((s) => {
+          const moves = s.plan.moves ?? [];
+          // Een training die al verplaatst was, onthoudt haar oorspronkelijke dag.
+          const old = moves.find((m) => m.week === week && m.to === day);
+          const from = old?.from ?? day;
+          const others = moves.filter((m) => m !== old);
+          const { kind } = schedule(s.plan, week)[day];
+          const { [workoutId(week, day, kind)]: row, ...sets } = s.sets;
+          return {
+            ...s,
+            plan: { ...s.plan, moves: from === to ? others : [...others, { week, from, to }] },
+            sets: row ? { ...sets, [workoutId(week, to, kind)]: row } : sets,
+          };
         }),
       setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.max(0, glasses) } })),
       toggleMeal: (slot) =>

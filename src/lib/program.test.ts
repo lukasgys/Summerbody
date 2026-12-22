@@ -44,7 +44,7 @@ describe('fases', () => {
 });
 
 describe('reeks', () => {
-  const done = (...list: [number, Completion['day']][]): Completion[] => list.map(([week, d]) => ({ week, day: d, date: '' }));
+  const done = (...list: [number, Completion['day']][]): Completion[] => list.map(([week, d]) => ({ week, day: d, date: '', kind: d }));
   it('telt geplande trainingen op rij en negeert rustdagen', () => {
     expect(streak(plan, done([1, 'thursday'], [2, 'tuesday']), day('2026-03-11'))).toBe(2);
   });

@@ -1,5 +1,5 @@
 /** Een punt, met optioneel de kant waar de knie of elleboog heen buigt (0 = recht, zonder vaste lengte). */
-export type Joint = [x: number, y: number, bend?: -1 | 0 | 1];
+export type Joint = [x: number, y: number, bend?: number];
 export type Prop =
   | { type: 'chair' | 'table' | 'wall' | 'post'; x: number }
   | { type: 'roller'; x: number; y: number };

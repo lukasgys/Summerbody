@@ -1,4 +1,4 @@
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight, Heart, RefreshCw } from 'lucide-react';
 import { locale, t, td } from '../i18n';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -33,6 +33,11 @@ export function Nutrition() {
   const goal = GOALS.find((g) => g.key === state.profile.goal)!;
   const slots = SLOTS.filter((s) => slotsFor(food.moments).includes(s.key));
   const total = Object.values(plates).reduce((n, p) => n + p.kcal, 0);
+
+  const like = (id: string) => {
+    const { [id]: was, ...rest } = food.liked;
+    update({ food: { ...food, liked: was ? rest : { ...rest, [id]: monday } } });
+  };
 
   const swap = (slot: MealSlot) => {
     const list = options(slot, food).sort((a, b) => a.id.localeCompare(b.id));
@@ -98,8 +103,10 @@ export function Nutrition() {
                 <li key={s.key}>
                   <div className="meal-head">
                     <div><p className="slot">{s.name}{meal.minutes > 5 && `, ${meal.minutes} min`}</p><h3 aria-live="polite">{meal.name}</h3></div>
+                    <button className="icon-btn like" aria-pressed={meal.id in food.liked} aria-label={t('{name} als favoriet', { name: meal.name })} onClick={() => like(meal.id)}><Heart aria-hidden="true" /></button>
                     <button className="btn small swap" onClick={() => swap(s.key)} aria-label={t('Iets anders in plaats van {name}', { name: meal.name })}><RefreshCw aria-hidden="true" /> {t('Iets anders')}</button>
                   </div>
+                  {food.liked[meal.id] === monday && <p className="muted" role="status">{t('Vanaf volgende week vaker in je menu.')}</p>}
                   <p className="items">{meal.items.join(', ')}</p>
                   {food.showKcal && <p className="macros"><strong>{meal.kcal} kcal</strong> {t('{p} g eiwit, {c} g koolhydraten, {f} g vet', { p: meal.protein, c: meal.carbs, f: meal.fat })}</p>}
                   {meal.steps.length > 0 && (

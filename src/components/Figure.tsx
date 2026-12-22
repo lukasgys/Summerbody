@@ -34,9 +34,42 @@ function Arrow({ from: [x1, y1, x2, y2] }: { from: [number, number, number, numb
   return <path className="fig-arrow" d={`M${x1} ${y1}L${x2} ${y2}M${tip(0.65)}L${x2} ${y2}L${tip(-0.65)}`} />;
 }
 
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const mixPoint = (a: Point, b: Point, k: number): Point => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+
+function headOf({ head, hip, shoulder, behind }: Pose): Point {
+  if (head) return head;
+  if (behind) return [shoulder[0], shoulder[1] - 7];
+  const span = Math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1]);
+  return [hip[0] + ((shoulder[0] - hip[0]) / span) * (TORSO + HEAD), hip[1] + ((shoulder[1] - hip[1]) / span) * (TORSO + HEAD)];
+}
+
+function mixJoints(a: Joint[], b: Joint[], k: number, side: (i: number) => number): Joint[] {
+  const count = Math.max(a.length, b.length);
+  const at = (list: Joint[], i: number): Joint => list[i] ?? [list[0][0] + 4, list[0][1], list[0][2]];
+  return Array.from({ length: count }, (_, i) => {
+    const p = at(a, i), q = at(b, i);
+    return [mix(p[0], q[0], k), mix(p[1], q[1], k), mix(p[2] ?? side(i), q[2] ?? side(i), k)];
+  });
+}
+
+/** Een houding ergens tussen twee andere in (k van 0 tot 1). Knieën en ellebogen volgen vanzelf. */
+export function between(a: Pose, b: Pose, k: number): Pose {
+  return {
+    ...a,
+    arrow: undefined,
+    hip: mixPoint(a.hip, b.hip, k),
+    shoulder: mixPoint(a.shoulder, b.shoulder, k),
+    head: a.head || b.head ? mixPoint(headOf(a), headOf(b), k) : undefined,
+    hands: mixJoints(a.hands, b.hands, k, () => -1),
+    feet: a.feet.length ? mixJoints(a.feet, b.feet, k, (i) => (a.front && i === 0 ? -1 : 1)) : [],
+    toes: [0, 1].map((i) => mix(a.toes?.[i] ?? a.toes?.[0] ?? 0, b.toes?.[i] ?? b.toes?.[0] ?? 0, k)),
+  };
+}
+
 /** Tekent één houding. De uitleg staat er altijd als tekst bij, dus schermlezers slaan de tekening over. */
-export function Figure({ pose: id }: { pose: PoseId }) {
-  const pose: Pose = poses[id];
+export function Figure({ pose: given }: { pose: PoseId | Pose }) {
+  const pose: Pose = typeof given === 'string' ? poses[given] : given;
   const { hip, front, behind } = pose;
   const span = Math.hypot(pose.shoulder[0] - hip[0], pose.shoulder[1] - hip[1]);
   const up: Point = [(pose.shoulder[0] - hip[0]) / span, (pose.shoulder[1] - hip[1]) / span];

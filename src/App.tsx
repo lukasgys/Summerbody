@@ -8,6 +8,7 @@ import { Progress } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { Setup } from './pages/Setup';
 import { Today } from './pages/Today';
+import { TrainingPage } from './pages/Training';
 import { WorkoutPage } from './pages/Workout';
 import { Workouts } from './pages/Workouts';
 import { SHOW_CUSTOM } from './lib/plus';
@@ -25,6 +26,7 @@ function Crash() {
 
 const routes = [
   { path: '/setup', element: <Setup />, errorElement: <Crash /> },
+  { path: '/training/:week/:day/:kind?', element: <TrainingPage />, errorElement: <Crash /> },
   {
     element: <Layout />,
     errorElement: <Crash />,
@@ -32,7 +34,7 @@ const routes = [
       { path: '/', element: <Today /> },
       { path: '/workouts', element: <Workouts /> },
       { path: '/workout/:day', element: <WorkoutPage /> },
-      { path: '/workout/:week/:day', element: <WorkoutPage /> },
+      { path: '/workout/:week/:day/:kind?', element: <WorkoutPage /> },
       { path: '/nutrition', element: <Nutrition /> },
       { path: '/eetvoorkeuren', element: <FoodPreferences /> },
       ...(SHOW_CUSTOM ? [{ path: '/eigen-schema', element: <CustomPlanPage /> }] : []),

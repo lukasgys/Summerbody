@@ -14,10 +14,15 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 ## Wat de app doet
 
 - Zeven workouts die per fase zwaarder worden: eerst techniek, dan extra sets, dan kortere rust
+- Een schema dat past bij de dagen die jij kiest: met drie dagen train je borst, benen en rug
+- Trainen op jouw niveau: na elke training zeg je hoe zwaar ze was, en de volgende keer past het aantal herhalingen zich aan
+- Een trainingsstand met één oefening groot in beeld, een teller voor oefeningen op tijd en een scherm dat aan blijft
+- Een training naar een andere dag verplaatsen zonder je reeks te verliezen
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
-- Tik op een oefening en je ziet met tekeningen, stap voor stap, hoe je ze uitvoert
+- Tik op een oefening en je ziet met tekeningen en beweging hoe je ze uitvoert
 - Bij elke oefening een lichtere versie, en een stand zonder springen
 - Een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
+- Favoriete gerechten die vaker terugkomen
 - Porties op maat, 3 tot 5 eetmomenten en calorieën alleen als je ze wilt zien
 - Een eigen voedingsschema met je favorieten, je kooktijd en boodschappen tot 6 personen
 - Een boodschappenlijst per afdeling van de winkel
@@ -49,11 +54,17 @@ Elk gerecht bestaat uit ingrediënten met hun allergenen en voedingswaarde (`src
 
 De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen sporen, dus het etiket gaat altijd voor.
 
+## Schema en niveau
+
+`schedule` in `src/lib/program.ts` verdeelt de zeven trainingen over de gekozen dagen, de belangrijkste eerst. `src/lib/level.ts` leidt het niveau af uit de laatste training en het antwoord daarop. Er is dus geen aparte teller die uit de pas kan lopen.
+
 ## Talen en tekeningen
 
 De teksten staan in `src/i18n`: de schermen in `ui.ts`, de trainingen in `training.ts`, het eten in `food.ts` en de privacytekst en voorwaarden in `legal.ts`. Het Nederlands is de sleutel, dus een ontbrekende vertaling valt meteen op in de tests.
 
 De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan en `src/components/Figure.tsx` tekent er een SVG van. Zo passen ze bij de lichte en donkere weergave en werken ze zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
+
+Omdat elke houding uit gewrichten bestaat, kan de app ook de standen ertussen berekenen. Zo beweegt een tekening zonder dat er een video nodig is (`src/data/moves.ts`). Wie op zijn toestel minder beweging instelt, start ze zelf.
 
 ## Android
 
