@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   // Na de eerste publicatie in Google Play kan dit nooit meer veranderen.
-  appId: 'io.github.r1075032.summerbody',
+  appId: 'com.lukasgys.summerbody',
   appName: 'Summer Body',
   webDir: 'dist-android',
   backgroundColor: '#123047',

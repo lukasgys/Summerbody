@@ -1,4 +1,4 @@
-package io.github.r1075032.summerbody;
+package com.lukasgys.summerbody;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

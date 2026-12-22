@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "io.github.r1075032.summerbody"
+    namespace = "com.lukasgys.summerbody"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.r1075032.summerbody"
+        applicationId "com.lukasgys.summerbody"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "3.2.1"
