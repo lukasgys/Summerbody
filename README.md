@@ -6,7 +6,7 @@ Een app om thuis te trainen zonder materiaal. Je kiest je trainingsdagen, volgt 
 
 - **Live:** https://r1075032.github.io/Summerbody/
 - **Ontwerp in Figma (eerste versie):** [Thuis trainingsschema en voedingsplan](https://www.figma.com/make/VTGevit5sjAPantDP4CB70/Thuis-trainingsschema-en-voedingsplan)
-- **Wireframes en nieuwe iteratie:** [Figma-pagina](https://www.figma.com/design/humpluMSmWidmJHkqiQh7j?node-id=5-29)
+- **Van schets tot eindresultaat:** [Figma-bestand](https://www.figma.com/design/po4GE6iprBtqD2gnZKXT7f)
 - **Presentatie:** [Figma Slides](https://www.figma.com/slides/pGMprpRCAy1x8rZMBgTjD9)
 
 Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens rond te kijken.
