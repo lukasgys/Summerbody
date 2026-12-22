@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { locale, localize, midSentence, t, td } from '../i18n';
 import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, sessions, streak, toDateKey } from '../lib/program';
 import type { DayKey, Measurement } from '../lib/types';
 import { useStore } from '../store';
@@ -22,20 +23,22 @@ export function Progress() {
 
   return (
     <div className="page">
-      <h1>Voortgang</h1>
+      <h1>{t('Voortgang')}</h1>
       <p className="lead">
         {completions.length === 0
-          ? 'Je eerste training verschijnt hier zodra ze klaar is.'
-          : `Je deed ${kept} van de ${past.length} geplande trainingen tot nu toe${row > 1 ? `, waarvan ${row} op rij` : ''}.`}
+          ? t('Je eerste training verschijnt hier zodra ze klaar is.')
+          : row > 1
+            ? t('Je deed {n} van de {total} geplande trainingen tot nu toe, waarvan {row} op rij.', { n: kept, total: past.length, row })
+            : t('Je deed {n} van de {total} geplande trainingen tot nu toe.', { n: kept, total: past.length })}
       </p>
 
       <section aria-labelledby="kalender">
-        <h2 id="kalender">Je programma</h2>
-        <p className="muted">Tik op een dag om een training af te vinken of te heropenen.</p>
+        <h2 id="kalender">{t('Je programma')}</h2>
+        <p className="muted">{t('Tik op een dag om een training af te vinken of te heropenen.')}</p>
         <div className="calendar-wrap">
           <table className="calendar">
             <thead>
-              <tr><th scope="col">Week</th>{DAYS.map((d) => <th key={d.key} scope="col"><abbr title={d.name}>{d.short}</abbr></th>)}</tr>
+              <tr><th scope="col">{t('Week')}</th>{DAYS.map((d) => <th key={d.key} scope="col"><abbr title={d.name}>{d.short}</abbr></th>)}</tr>
             </thead>
             {phases(plan.totalWeeks).map((p) => (
               <tbody key={p.index}>
@@ -51,7 +54,7 @@ export function Progress() {
                           <button
                             className={`cell ${s}`}
                             disabled={s === 'rest' || (future && s !== 'done')}
-                            aria-label={`Week ${week}, ${d.name.toLowerCase()}: ${STATUS[s]}`}
+                            aria-label={`${t('Week {week}', { week })}, ${midSentence(d.name)}: ${td(STATUS[s])}`}
                             onClick={() => toggleWorkout(week, d.key)}
                           />
                         </td>
@@ -64,7 +67,7 @@ export function Progress() {
           </table>
         </div>
         <ul className="legend">
-          <li><i className="cell done" /> gedaan</li><li><i className="cell missed" /> gemist</li><li><i className="cell planned" /> gepland</li>
+          <li><i className="cell done" /> {t('gedaan')}</li><li><i className="cell missed" /> {t('gemist')}</li><li><i className="cell planned" /> {t('gepland')}</li>
         </ul>
       </section>
 
@@ -73,11 +76,18 @@ export function Progress() {
   );
 }
 
-const FIELDS = [
+interface Field {
+  key: 'weight' | 'waist' | 'chest';
+  name: string;
+  unit: string;
+  min: number;
+  max: number;
+}
+const FIELDS = localize([
   { key: 'weight', name: 'Gewicht', unit: 'kg', min: 30, max: 250 },
   { key: 'waist', name: 'Taille', unit: 'cm', min: 40, max: 200 },
   { key: 'chest', name: 'Borst', unit: 'cm', min: 50, max: 200 },
-] as const;
+] as Field[], 'name');
 
 function Measurements() {
   const { state, todayKey, addMeasurement } = useStore();
@@ -105,7 +115,7 @@ function Measurements() {
 
   return (
     <section aria-labelledby="metingen">
-      <h2 id="metingen">Metingen</h2>
+      <h2 id="metingen">{t('Metingen')}</h2>
       <WeightChart points={list.filter((m) => m.weight).map((m) => ({ date: m.date, value: m.weight! }))} />
       <dl className="compare">
         {FIELDS.map((f) => {
@@ -117,15 +127,15 @@ function Measurements() {
             <div key={f.key}>
               <dt>{f.name}</dt>
               <dd>
-                <strong>{last ? `${last.toLocaleString('nl-BE')} ${f.unit}` : 'Nog niet gemeten'}</strong>
-                {values.length > 1 && <span>{diff === 0 ? 'gelijk gebleven' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} ${f.unit} sinds de start`}</span>}
+                <strong>{last ? `${last.toLocaleString(locale())} ${f.unit}` : t('Nog niet gemeten')}</strong>
+                {values.length > 1 && <span>{diff === 0 ? t('gelijk gebleven') : t('{diff} {unit} sinds de start', { diff: `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString(locale(), { maximumFractionDigits: 1 })}`, unit: f.unit })}</span>}
               </dd>
             </div>
           );
         })}
       </dl>
       <form className="measure-form" onSubmit={submit}>
-        <h3>Meting van vandaag</h3>
+        <h3>{t('Meting van vandaag')}</h3>
         {FIELDS.map((f) => (
           <label key={f.key}>
             {f.name} ({f.unit})
@@ -136,33 +146,33 @@ function Measurements() {
             />
           </label>
         ))}
-        <button className="btn primary" disabled={!FIELDS.some((f) => number(f.key))}>Bewaar meting</button>
-        <p role="status">{saved && 'Meting bewaard.'}</p>
+        <button className="btn primary" disabled={!FIELDS.some((f) => number(f.key))}>{t('Bewaar meting')}</button>
+        <p role="status">{saved && t('Meting bewaard.')}</p>
       </form>
     </section>
   );
 }
 
 function WeightChart({ points }: { points: { date: string; value: number }[] }) {
-  if (points.length < 2) return <p className="muted">Vanaf je tweede gewichtsmeting zie je hier een grafiek.</p>;
+  if (points.length < 2) return <p className="muted">{t('Vanaf je tweede gewichtsmeting zie je hier een grafiek.')}</p>;
   const w = 600, h = 200, left = 44, right = 56, top = 20, bottom = 30;
   const times = points.map((p) => fromDateKey(p.date).getTime());
   const values = points.map((p) => p.value);
   const low = Math.floor(Math.min(...values) - 0.5), high = Math.ceil(Math.max(...values) + 0.5);
   const x = (t: number) => left + ((t - times[0]) / (times.at(-1)! - times[0])) * (w - left - right);
   const y = (v: number) => top + ((high - v) / (high - low)) * (h - top - bottom);
-  const label = (key: string) => fromDateKey(key).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+  const label = (key: string) => fromDateKey(key).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
   const last = points.at(-1)!;
   return (
     <figure className="chart">
-      <figcaption>Gewicht in kg</figcaption>
-      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Gewicht van ${points[0].value} naar ${last.value} kg tussen ${label(points[0].date)} en ${label(last.date)}`}>
+      <figcaption>{t('Gewicht in kg')}</figcaption>
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t('Gewicht van {a} naar {b} kg tussen {from} en {to}', { a: points[0].value.toLocaleString(locale()), b: last.value.toLocaleString(locale()), from: label(points[0].date), to: label(last.date) })}>
         {[low, (low + high) / 2, high].map((v) => (
-          <g key={v}><line x1={left} x2={w - right} y1={y(v)} y2={y(v)} /><text x={left - 8} y={y(v) + 5} textAnchor="end">{v.toLocaleString('nl-BE')}</text></g>
+          <g key={v}><line x1={left} x2={w - right} y1={y(v)} y2={y(v)} /><text x={left - 8} y={y(v) + 5} textAnchor="end">{v.toLocaleString(locale())}</text></g>
         ))}
         <polyline points={points.map((p, i) => `${x(times[i])},${y(p.value)}`).join(' ')} />
-        {points.map((p, i) => <circle key={p.date} cx={x(times[i])} cy={y(p.value)} r="5"><title>{label(p.date)}: {p.value.toLocaleString('nl-BE')} kg</title></circle>)}
-        <text className="value" x={x(times.at(-1)!) + 12} y={y(last.value) + 5}>{last.value.toLocaleString('nl-BE')}</text>
+        {points.map((p, i) => <circle key={p.date} cx={x(times[i])} cy={y(p.value)} r="5"><title>{label(p.date)}: {p.value.toLocaleString(locale())} kg</title></circle>)}
+        <text className="value" x={x(times.at(-1)!) + 12} y={y(last.value) + 5}>{last.value.toLocaleString(locale())}</text>
         <text x={left} y={h - 6}>{label(points[0].date)}</text>
         <text x={w - right} y={h - 6} textAnchor="end">{label(last.date)}</text>
       </svg>

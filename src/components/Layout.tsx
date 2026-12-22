@@ -1,4 +1,5 @@
 import { Apple, Dumbbell, LineChart, Settings, Sun } from 'lucide-react';
+import { t, td } from '../i18n';
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useStore } from '../store';
@@ -28,10 +29,10 @@ export function Layout() {
   return (
     <div className="shell">
       <a className="skip" href="#inhoud" onClick={(e) => { e.preventDefault(); document.getElementById('inhoud')?.focus(); }}>
-        Naar de inhoud
+        {t('Naar de inhoud')}
       </a>
       {state.setupDone && (
-        <nav className="nav" aria-label="Hoofdmenu">
+        <nav className="nav" aria-label={t('Hoofdmenu')}>
           <span className="brand" aria-hidden="true">Summer Body</span>
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -41,7 +42,7 @@ export function Layout() {
               className={({ isActive }) => (isActive || (to === '/workouts' && pathname.startsWith('/workout')) || (to === '/nutrition' && FOOD.includes(pathname)) ? 'active' : '')}
             >
               <Icon aria-hidden="true" />
-              <span>{label}</span>
+              <span>{td(label)}</span>
             </NavLink>
           ))}
         </nav>
@@ -49,8 +50,8 @@ export function Layout() {
       <main id="inhoud" tabIndex={-1}>
         {state.demo && (
           <div className="demo-bar">
-            <p>Je bekijkt voorbeeldgegevens.</p>
-            <button className="link" onClick={() => { reset(); navigate('/setup'); }}>Eigen plan maken</button>
+            <p>{t('Je bekijkt voorbeeldgegevens.')}</p>
+            <button className="link" onClick={() => { reset(); navigate('/setup'); }}>{t('Eigen plan maken')}</button>
           </div>
         )}
         <Outlet />

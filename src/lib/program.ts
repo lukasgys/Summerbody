@@ -1,7 +1,8 @@
 import { workouts } from '../data/workouts';
+import { localize, t } from '../i18n';
 import type { Completion, DayKey, Exercise, Plan } from './types';
 
-export const DAYS: { key: DayKey; name: string; short: string }[] = [
+export const DAYS: { key: DayKey; name: string; short: string }[] = localize<{ key: DayKey; name: string; short: string }>([
   { key: 'monday', name: 'Maandag', short: 'Ma' },
   { key: 'tuesday', name: 'Dinsdag', short: 'Di' },
   { key: 'wednesday', name: 'Woensdag', short: 'Wo' },
@@ -9,7 +10,7 @@ export const DAYS: { key: DayKey; name: string; short: string }[] = [
   { key: 'friday', name: 'Vrijdag', short: 'Vr' },
   { key: 'saturday', name: 'Zaterdag', short: 'Za' },
   { key: 'sunday', name: 'Zondag', short: 'Zo' },
-];
+], 'name', 'short');
 
 const MS_PER_DAY = 86_400_000;
 
@@ -76,9 +77,9 @@ export function phases(totalWeeks: number): Phase[] {
   const first = Math.round(totalWeeks / 3);
   const second = Math.round((totalWeeks * 2) / 3);
   return [
-    { index: 0, title: 'Basis', hint: 'Leer de techniek en bouw conditie op.', from: 1, to: first },
-    { index: 1, title: 'Kracht', hint: 'Eén set extra bij de eerste drie oefeningen.', from: first + 1, to: second },
-    { index: 2, title: 'Definitie', hint: 'De extra sets blijven, met 15 seconden minder rust.', from: second + 1, to: totalWeeks },
+    { index: 0, title: t('Basis'), hint: t('Leer de techniek en bouw conditie op.'), from: 1, to: first },
+    { index: 1, title: t('Kracht'), hint: t('Eén set extra bij de eerste drie oefeningen.'), from: first + 1, to: second },
+    { index: 2, title: t('Definitie'), hint: t('De extra sets blijven, met 15 seconden minder rust.'), from: second + 1, to: totalWeeks },
   ];
 }
 

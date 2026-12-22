@@ -171,7 +171,7 @@ export const workouts: Record<DayKey, Workout> = {
         sets: 3,
         reps: "12 herhalingen",
         rest: 60,
-        tip: "Handen breed uit elkaar, focus op rug en schouders"
+        tip: "Handen breed uit elkaar, focus op borst en schouders"
       },
       {
         name: "Doorway Rows",

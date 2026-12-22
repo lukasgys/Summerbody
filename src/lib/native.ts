@@ -1,4 +1,5 @@
 import { DAYS, isFinished } from './program';
+import { t } from '../i18n';
 import type { Plan, Theme } from './types';
 
 /** Alleen waar in de build voor Android. In de webversie valt al deze code weg. */
@@ -55,8 +56,8 @@ export async function syncReminders(time: string | null, plan: Plan, today: Date
         const index = DAYS.findIndex((d) => d.key === day);
         return {
           id: index + 1,
-          title: 'Tijd om te trainen',
-          body: 'Je workout van vandaag staat klaar.',
+          title: t('Tijd om te trainen'),
+          body: t('Je workout van vandaag staat klaar.'),
           // Capacitor telt vanaf zondag = 1.
           schedule: { on: { weekday: ((index + 1) % 7) + 1, hour, minute } },
         };

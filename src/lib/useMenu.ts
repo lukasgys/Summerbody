@@ -11,7 +11,7 @@ export function useMenu(day: DayKey) {
   const { food, custom, profile } = state;
   const monday = toDateKey(mondayOf(today));
   const target = useMemo(() => dailyTarget(profile), [profile]);
-  const week = useMemo(() => weekMenu(food, custom, plus, monday), [food, custom, plus, monday]);
+  const week = useMemo(() => weekMenu(food, custom, plus, monday), [food, custom, plus, monday, state.lang]);
   const plates = useMemo(() => {
     const factor = portionFactor(week[day], target.kcal);
     return Object.fromEntries(

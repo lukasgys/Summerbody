@@ -1,9 +1,13 @@
 import { Check, ChevronRight, Minus, Plus } from 'lucide-react';
+import { locale, midSentence, t, td } from '../i18n';
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { SunHero } from '../components/SunHero';
 import { applyImpact } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { SLOTS } from '../lib/nutrition';
+import type { Exercise } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
 import {
   currentWeek, dateOf, dayKeyOf, dayName, DAYS, daysLeft, doneInWeek, estimateMinutes, exercisesFor,
@@ -15,6 +19,7 @@ const WATER_GOAL = 8;
 
 export function Today() {
   const { state, today, todayKey, setWater, toggleMeal, update } = useStore();
+  const [guide, setGuide] = useState<Exercise | null>(null);
   const { plan, completions } = state;
   const week = currentWeek(plan, today);
   const day = dayKeyOf(today);
@@ -40,44 +45,48 @@ export function Today() {
       <SunHero
         week={finished ? plan.totalWeeks : week}
         totalWeeks={plan.totalWeeks}
-        title={finished ? 'Je programma zit erop' : `Week ${week} van ${plan.totalWeeks}`}
-        text={finished ? `${completions.length} trainingen gedaan. Sterk werk.` : `${phase.title}. Nog ${left} ${left === 1 ? 'dag' : 'dagen'} te gaan.`}
+        title={finished ? t('Je programma zit erop') : t('Week {week} van {total}', { week, total: plan.totalWeeks })}
+        text={finished ? t('{n} trainingen gedaan. Sterk werk.', { n: completions.length }) : left === 1 ? t('{phase}. Nog 1 dag te gaan.', { phase: phase.title }) : t('{phase}. Nog {n} dagen te gaan.', { phase: phase.title, n: left })}
       />
       <div className="page today">
         <section className="now" aria-labelledby="nu">
-          <p className="date">{today.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="date">{today.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           {finished ? (
             <>
-              <h2 id="nu">Klaar voor een nieuwe ronde?</h2>
-              <p>Je metingen blijven bewaard. De trainingen beginnen opnieuw bij week 1.</p>
+              <h2 id="nu">{t('Klaar voor een nieuwe ronde?')}</h2>
+              <p>{t('Je metingen blijven bewaard. De trainingen beginnen opnieuw bij week 1.')}</p>
               <button className="btn primary" onClick={() => update({ plan: { ...plan, startDate: todayKey }, completions: [], sets: {} })}>
-                Start een nieuw programma
+                {t('Start een nieuw programma')}
               </button>
             </>
           ) : training ? (
             <>
-              <h2 id="nu">{workouts[day].title}</h2>
-              <p>{done ? 'Klaar voor vandaag. Goed gedaan.' : `${exercises.length} oefeningen, ongeveer ${estimateMinutes(exercises)} minuten`}</p>
+              <h2 id="nu">{td(workouts[day].title)}</h2>
+              <p>{done ? t('Klaar voor vandaag. Goed gedaan.') : t('{n} oefeningen, ongeveer {min} minuten', { n: exercises.length, min: estimateMinutes(exercises) })}</p>
               <ol className="preview">
-                {exercises.map((e) => <li key={e.name}><span>{e.name}</span><span>{e.sets} × {e.reps}</span></li>)}
+                {exercises.map((e) => (
+                  <li key={e.name}>
+                    <button aria-haspopup="dialog" onClick={() => setGuide(e)}><ExerciseThumb name={e.name} /><span>{td(e.name)}</span><span>{e.sets} × {td(e.reps)}</span></button>
+                  </li>
+                ))}
               </ol>
               <Link className={`btn ${done ? '' : 'primary'}`} to={`/workout/${week}/${day}`}>
-                {done ? 'Bekijk de workout' : started ? 'Ga verder met trainen' : 'Start de workout'}
+                {done ? t('Bekijk de workout') : started ? t('Ga verder met trainen') : t('Start de workout')}
               </Link>
             </>
           ) : (
             <>
-              <h2 id="nu">Rustdag</h2>
-              <p>{next ? `Volgende training: ${dayName(next.day).toLowerCase()}, ${workouts[next.day].title.toLowerCase()}.` : 'Alle trainingen zijn gedaan.'}</p>
-              <Link className="btn" to={`/workout/${week}/sunday`}>Doe een rustige herstelsessie</Link>
+              <h2 id="nu">{t('Rustdag')}</h2>
+              <p>{next ? t('Volgende training: {day}, {title}.', { day: midSentence(dayName(next.day)), title: td(workouts[next.day].title).toLowerCase() }) : t('Alle trainingen zijn gedaan.')}</p>
+              <Link className="btn" to={`/workout/${week}/sunday`}>{t('Doe een rustige herstelsessie')}</Link>
             </>
           )}
         </section>
 
         <section aria-labelledby="week">
           <div className="section-head">
-            <h2 id="week">Deze week</h2>
-            <p>{doneInWeek(completions, plan, week)} van {plan.trainingDays.length} gedaan{row > 1 && `, ${row} op rij`}</p>
+            <h2 id="week">{t('Deze week')}</h2>
+            <p>{t('{n} van {total} gedaan', { n: doneInWeek(completions, plan, week), total: plan.trainingDays.length })}{row > 1 && t(', {n} op rij', { n: row })}</p>
           </div>
           <ol className="week-strip">
             {DAYS.map((d) => {
@@ -90,32 +99,32 @@ export function Today() {
                 <li key={d.key} className={`${label} ${isToday ? 'is-today' : ''}`} aria-current={isToday ? 'date' : undefined}>
                   <span aria-hidden="true">{d.short}</span>
                   <span className="mark" aria-hidden="true">{ok && <Check />}</span>
-                  <span className="sr-only">{d.name}: {label}</span>
+                  <span className="sr-only">{d.name}: {td(label)}</span>
                 </li>
               );
             })}
           </ol>
-          <Link className="more" to="/workouts">Alle workouts <ChevronRight aria-hidden="true" /></Link>
+          <Link className="more" to="/workouts">{t('Alle workouts')} <ChevronRight aria-hidden="true" /></Link>
         </section>
 
         <section aria-labelledby="water">
           <div className="section-head">
-            <h2 id="water">Water</h2>
-            <p aria-live="polite">{water} van {WATER_GOAL} glazen</p>
+            <h2 id="water">{t('Water')}</h2>
+            <p aria-live="polite">{t('{n} van {total} glazen', { n: water, total: WATER_GOAL })}</p>
           </div>
           <div className="water">
-            <button className="icon-btn" aria-label="Eén glas minder" disabled={water === 0} onClick={() => setWater(water - 1)}><Minus aria-hidden="true" /></button>
+            <button className="icon-btn" aria-label={t('Eén glas minder')} disabled={water === 0} onClick={() => setWater(water - 1)}><Minus aria-hidden="true" /></button>
             <div className="glasses" aria-hidden="true">
               {Array.from({ length: WATER_GOAL }, (_, i) => <i key={i} className={i < water ? 'full' : ''} />)}
             </div>
-            <button className="icon-btn" aria-label="Eén glas meer" onClick={() => setWater(water + 1)}><Plus aria-hidden="true" /></button>
+            <button className="icon-btn" aria-label={t('Eén glas meer')} onClick={() => setWater(water + 1)}><Plus aria-hidden="true" /></button>
           </div>
         </section>
 
         <section aria-labelledby="eten">
           <div className="section-head">
-            <h2 id="eten">Eten vandaag</h2>
-            <p>{state.food.showKcal ? `${eatenKcal} van ${target.kcal} kcal` : `${eaten.length} van ${slots.length} maaltijden`}</p>
+            <h2 id="eten">{t('Eten vandaag')}</h2>
+            <p>{state.food.showKcal ? t('{n} van {total} kcal', { n: eatenKcal, total: target.kcal }) : t('{n} van {total} maaltijden', { n: eaten.length, total: slots.length })}</p>
           </div>
           <ul className="meal-checks">
             {slots.map((s) => (
@@ -127,9 +136,10 @@ export function Today() {
               </li>
             ))}
           </ul>
-          <Link className="more" to="/nutrition">Bekijk het voedingsplan <ChevronRight aria-hidden="true" /></Link>
+          <Link className="more" to="/nutrition">{t('Bekijk het voedingsplan')} <ChevronRight aria-hidden="true" /></Link>
         </section>
       </div>
+      {guide && <ExerciseGuide exercise={guide} onClose={() => setGuide(null)} />}
     </>
   );
 }

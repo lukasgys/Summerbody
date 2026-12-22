@@ -1,4 +1,5 @@
 import { Plus, X } from 'lucide-react';
+import { t } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 
 let audio: AudioContext | undefined;
@@ -58,16 +59,16 @@ export function RestTimer({ seconds, next, onClose }: Props) {
   }, [done, onClose]);
 
   return (
-    <div className={`timer ${done ? 'done' : ''}`} role="timer" aria-label="Rusttijd">
+    <div className={`timer ${done ? 'done' : ''}`} role="timer" aria-label={t('Rusttijd')}>
       <div className="timer-fill" style={{ transform: `scaleX(${Math.min(1, left / total)})` }} />
       <strong className="timer-time">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</strong>
-      <p className="timer-next" aria-live="polite">{done ? `Ga verder: ${next}` : `Rust. Daarna: ${next}`}</p>
+      <p className="timer-next" aria-live="polite">{done ? t('Ga verder: {next}', { next }) : t('Rust. Daarna: {next}', { next })}</p>
       {!done && (
-        <button className="icon-btn" aria-label="15 seconden extra rust" title="15 seconden extra" onClick={() => { setEndsAt(endsAt + 15_000); setTotal(total + 15); }}>
+        <button className="icon-btn" aria-label={t('15 seconden extra rust')} title={t('15 seconden extra rust')} onClick={() => { setEndsAt(endsAt + 15_000); setTotal(total + 15); }}>
           <Plus aria-hidden="true" />
         </button>
       )}
-      <button className="icon-btn" aria-label="Rust overslaan" title="Overslaan" onClick={onClose}>
+      <button className="icon-btn" aria-label={t('Rust overslaan')} title={t('Rust overslaan')} onClick={onClose}>
         <X aria-hidden="true" />
       </button>
     </div>

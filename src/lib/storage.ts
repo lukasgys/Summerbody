@@ -1,4 +1,5 @@
 import { addDays, dateOf, exercisesFor, mondayOf, sessions, sortDays, toDateKey, workoutId } from './program';
+import { deviceLang, isLang } from '../i18n';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
 import { defaultCustom, defaultFood, DIETS } from './meals';
 import type { AppState, Completion, DayKey, FoodPrefs, Measurement } from './types';
@@ -10,6 +11,7 @@ export function defaultState(today = new Date()): AppState {
     version: 2,
     setupDone: false,
     demo: false,
+    lang: deviceLang(),
     theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     plan: { startDate: toDateKey(today), totalWeeks: 12, trainingDays: ['tuesday', 'wednesday', 'thursday', 'friday'] },
     profile: { weight: 75, height: 175, age: 25, gender: 'male', goal: 'cut', activity: 'moderate' },
@@ -37,7 +39,7 @@ const read = (key: string): any => {
 /** Zet gegevens uit versie 1 (losse sleutels) om, zodat niemand zijn voortgang verliest. */
 export function migrateV1(today = new Date()): AppState | undefined {
   if (localStorage.getItem('hasSetupComplete') !== 'true') return undefined;
-  const state = defaultState(today);
+  const state: AppState = { ...defaultState(today), lang: 'nl' };
   const prefs = read('trainingPreferences');
   const oldDays: DayKey[] = prefs?.trainingDays ?? state.plan.trainingDays;
   if (prefs) {
@@ -107,6 +109,8 @@ export function parseState(value: any): AppState | undefined {
   return {
     ...base,
     ...value,
+    // Wie de app al gebruikte voor er een taalkeuze was, houdt het Nederlands.
+    lang: isLang(value.lang) ? value.lang : 'nl',
     plan: { ...value.plan, trainingDays: sortDays(value.plan.trainingDays) },
     profile: { ...base.profile, ...value.profile },
     // Wie de app al gebruikte, houdt vijf eetmomenten en ziet zijn calorieën nog.
@@ -135,12 +139,13 @@ export function saveState(state: AppState) {
 }
 
 /** Voorbeeld: week 5 van 12, met twee gemiste trainingen. */
-export function demoState(today = new Date(), theme: AppState['theme'] = 'light'): AppState {
+export function demoState(today = new Date(), theme: AppState['theme'] = 'light', lang: AppState['lang'] = 'nl'): AppState {
   const start = addDays(mondayOf(today), -26);
   const state = defaultState(today);
   state.setupDone = true;
   state.demo = true;
   state.theme = theme;
+  state.lang = lang;
   state.plan = { startDate: toDateKey(start), totalWeeks: 12, trainingDays: ['monday', 'tuesday', 'thursday', 'saturday'] };
   state.profile = { weight: 77, height: 180, age: 24, gender: 'male', goal: 'cut', activity: 'moderate' };
   const todayKey = toDateKey(today);

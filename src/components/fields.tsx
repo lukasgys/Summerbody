@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../i18n';
 import { ACTIVITIES, GOALS } from '../lib/nutrition';
 import { DAYS, sortDays } from '../lib/program';
 import type { DayKey, Plan, Profile } from '../lib/types';
@@ -57,18 +58,18 @@ export function ProfileFields({ value, onChange }: { value: Profile; onChange: (
   const set = (patch: Partial<Profile>) => onChange({ ...value, ...patch });
   return (
     <>
-      <Range label="Gewicht" value={Math.round(value.weight)} unit="kg" min={40} max={150} onChange={(weight) => set({ weight })} />
-      <Range label="Lengte" value={value.height} unit="cm" min={140} max={220} onChange={(height) => set({ height })} />
-      <Range label="Leeftijd" value={value.age} unit="jaar" min={16} max={80} onChange={(age) => set({ age })} />
+      <Range label={t('Gewicht')} value={Math.round(value.weight)} unit="kg" min={40} max={150} onChange={(weight) => set({ weight })} />
+      <Range label={t('Lengte')} value={value.height} unit="cm" min={140} max={220} onChange={(height) => set({ height })} />
+      <Range label={t('Leeftijd')} value={value.age} unit={t('jaar')} min={16} max={80} onChange={(age) => set({ age })} />
       <Choice
-        legend="Geslacht, voor de berekening van je verbruik"
+        legend={t('Geslacht, voor de berekening van je verbruik')}
         columns
         value={value.gender}
-        options={[{ key: 'male', name: 'Man' }, { key: 'female', name: 'Vrouw' }]}
+        options={[{ key: 'male', name: t('Man') }, { key: 'female', name: t('Vrouw') }]}
         onChange={(gender) => set({ gender })}
       />
-      <Choice legend="Wat is je doel?" value={value.goal} options={GOALS} onChange={(goal) => set({ goal })} />
-      <Choice legend="Hoe actief ben je?" value={value.activity} options={ACTIVITIES} onChange={(activity) => set({ activity })} />
+      <Choice legend={t('Wat is je doel?')} value={value.goal} options={GOALS} onChange={(goal) => set({ goal })} />
+      <Choice legend={t('Hoe actief ben je?')} value={value.activity} options={ACTIVITIES} onChange={(activity) => set({ activity })} />
     </>
   );
 }
@@ -82,7 +83,7 @@ export function PlanFields({ value, onChange, children }: { value: Plan; onChang
   return (
     <>
       <fieldset className="day-picker">
-        <legend>Op welke dagen train je?</legend>
+        <legend>{t('Op welke dagen train je?')}</legend>
         <div>
           {DAYS.map((d) => (
             <label key={d.key}>
@@ -92,7 +93,7 @@ export function PlanFields({ value, onChange, children }: { value: Plan; onChang
           ))}
         </div>
       </fieldset>
-      <Range label="Duur" value={value.totalWeeks} unit="weken" min={4} max={24} onChange={(totalWeeks) => onChange({ ...value, totalWeeks })} />
+      <Range label={t('Duur')} value={value.totalWeeks} unit={t('weken')} min={4} max={24} onChange={(totalWeeks) => onChange({ ...value, totalWeeks })} />
       {children}
     </>
   );

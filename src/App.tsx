@@ -1,4 +1,5 @@
 import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router';
+import { t } from './i18n';
 import { Layout } from './components/Layout';
 import { CustomPlanPage, FoodPreferences } from './pages/FoodPages';
 import { NotFound, Privacy, Terms } from './pages/Info';
@@ -15,9 +16,9 @@ import { StoreProvider } from './store';
 function Crash() {
   return (
     <main className="page narrow">
-      <h1>De app is vastgelopen</h1>
-      <p>Je gegevens staan nog op dit toestel. Laad de pagina opnieuw om verder te gaan.</p>
-      <button className="btn primary" onClick={() => location.reload()}>Opnieuw laden</button>
+      <h1>{t('De app is vastgelopen')}</h1>
+      <p>{t('Je gegevens staan nog op dit toestel. Laad de pagina opnieuw om verder te gaan.')}</p>
+      <button className="btn primary" onClick={() => location.reload()}>{t('Opnieuw laden')}</button>
     </main>
   );
 }

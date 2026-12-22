@@ -1,15 +1,17 @@
 import { AISLES, foods, type FoodId } from '../data/foods';
+import { localize } from '../i18n';
+import { describeFood, dishText } from './foodText';
 import { recipes, type Course, type Ingredient, type Recipe } from '../data/recipes';
 import { DAYS } from './program';
 import type { Avoid, CustomPlan, DayKey, Diet, FoodPrefs, MealSlot } from './types';
 
-export const DIETS: { key: Diet; name: string; description?: string }[] = [
+export const DIETS: { key: Diet; name: string; description?: string }[] = localize<{ key: Diet; name: string; description?: string }>([
   { key: 'alles', name: 'Ik eet alles' },
   { key: 'geenVarken', name: 'Geen varkensvlees' },
   { key: 'pescotarisch', name: 'Geen vlees, wel vis' },
   { key: 'vegetarisch', name: 'Vegetarisch', description: 'Geen vlees en geen vis' },
   { key: 'veganistisch', name: 'Veganistisch', description: 'Niets van dieren' },
-];
+], 'name', 'description');
 
 export const defaultFood = (): FoodPrefs => ({ diet: 'alles', avoid: [], dislikes: [], moments: 4, showKcal: false, swaps: {} });
 export const defaultCustom = (): CustomPlan => ({
@@ -65,7 +67,7 @@ export interface Dish {
 /** Past een recept aan iemands voorkeuren aan, of geeft niets als dat niet lukt. */
 export function adapt(recipe: Recipe, prefs: FoodPrefs): Dish | undefined {
   const used = new Set(recipe.ingredients.filter((i) => !isBlocked(i.food, prefs)).map((i) => i.food));
-  const names = new Map<string, string>();
+  const names = new Map<string, FoodId>();
   const ingredients: Ingredient[] = [];
   let changed = 0;
   for (const item of recipe.ingredients) {
@@ -79,14 +81,10 @@ export function adapt(recipe: Recipe, prefs: FoodPrefs): Dish | undefined {
       }
       used.add(food);
     }
-    names.set(item.food, foods[food].short);
+    names.set(item.food, food);
     ingredients.push({ ...item, food });
   }
-  const fill = (text: string) => {
-    const filled = text.replace(/\{(\w+)\}/g, (_, id) => names.get(id) ?? '');
-    return filled[0].toUpperCase() + filled.slice(1);
-  };
-  return { ...recipe, name: fill(recipe.name), steps: recipe.steps.map(fill), ingredients, changed };
+  return { ...recipe, ...dishText(recipe, names), ingredients, changed };
 }
 
 const COURSE: Record<MealSlot, Course> = {
@@ -195,14 +193,6 @@ export function portion({ food, amount }: Ingredient, factor: number): number {
   return scaled >= 20 ? Math.round(scaled / 5) * 5 : Math.max(1, Math.round(scaled));
 }
 
-export function describe(food: FoodId, amount: number): string {
-  const { name, piece, unit } = foods[food];
-  if (!piece) return `${amount} ${unit ?? 'g'} ${name}`;
-  const count = Math.round((amount / piece[0]) * 2) / 2;
-  const whole = Math.floor(count);
-  return `${whole || ''}${count > whole ? '½' : ''} ${count > 1 ? piece[2] : piece[1]}`;
-}
-
 export interface Totals {
   kcal: number;
   protein: number;
@@ -221,7 +211,7 @@ const add = (rows: { food: FoodId; amount: number }[]): Totals => {
 
 export function plate(dish: Dish, factor: number): Plate {
   const rows = dish.ingredients.map((i) => ({ food: i.food, amount: portion(i, factor) }));
-  return { ...dish, ...add(rows), items: rows.map((r) => describe(r.food, r.amount)) };
+  return { ...dish, ...add(rows), items: rows.map((r) => describeFood(r.food, r.amount)) };
 }
 
 const MAX_FACTOR = 2.2;
@@ -249,7 +239,7 @@ export function shoppingList(week: WeekMenu, days: DayKey[], targetKcal: number,
   return AISLES.map(({ name, foods: ids }) => ({
     name,
     items: ids.filter((id) => total.has(id)).map((id) => {
-      const text = describe(id, total.get(id)!).trim();
+      const text = describeFood(id, total.get(id)!).trim();
       return { food: id, text };
     }),
   })).filter((g) => g.items.length);

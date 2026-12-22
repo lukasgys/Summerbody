@@ -1,9 +1,11 @@
+import { localize } from '../i18n';
+
 export type Allergen =
   | 'gluten' | 'melk' | 'ei' | 'vis' | 'schaaldieren' | 'weekdieren' | 'pinda' | 'noten'
   | 'soja' | 'sesam' | 'mosterd' | 'selderij' | 'lupine' | 'sulfiet';
 
 /** De veertien allergenen die in de EU op het etiket moeten staan. */
-export const ALLERGENS: { key: Allergen; name: string }[] = [
+export const ALLERGENS: { key: Allergen; name: string }[] = localize<{ key: Allergen; name: string }>([
   { key: 'gluten', name: 'Gluten' },
   { key: 'melk', name: 'Melk' },
   { key: 'ei', name: 'Ei' },
@@ -18,7 +20,7 @@ export const ALLERGENS: { key: Allergen; name: string }[] = [
   { key: 'selderij', name: 'Selderij' },
   { key: 'lupine', name: 'Lupine' },
   { key: 'sulfiet', name: 'Sulfiet' },
-];
+], 'name');
 
 export type Kind = 'plant' | 'vlees' | 'varken' | 'vis' | 'zuivel' | 'ei' | 'honing';
 
@@ -151,10 +153,10 @@ const ids = Object.keys(foods) as FoodId[];
 const from = (id: FoodId) => ids.indexOf(id);
 
 /** Afdelingen van de winkel, in de volgorde waarin de ingrediënten hierboven staan. */
-export const AISLES: { name: string; foods: FoodId[] }[] = [
+export const AISLES: { name: string; foods: FoodId[] }[] = localize<{ name: string; foods: FoodId[] }>([
   { name: 'Groenten en fruit', foods: [...ids.slice(from('broccoli'), from('amandelen')), 'aardappel', 'zoeteAardappel', 'citroen'] },
   { name: 'Brood en granen', foods: ids.slice(0, from('aardappel')) },
   { name: 'Zuivel en plantaardige drinks', foods: ids.slice(from('melk'), from('kip')) },
   { name: 'Vlees, vis, ei en bonen', foods: ids.slice(from('kip'), from('broccoli')) },
   { name: 'Noten, olie en smaakmakers', foods: ids.slice(from('amandelen')).filter((id) => id !== 'citroen') },
-];
+], 'name');

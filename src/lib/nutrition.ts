@@ -1,26 +1,27 @@
 import type { Activity, Gender, Goal, MealSlot, Profile } from './types';
+import { localize, t, type Key } from '../i18n';
 
-export const SLOTS: { key: MealSlot; name: string; time: string }[] = [
+export const SLOTS: { key: MealSlot; name: string; time: string }[] = localize<{ key: MealSlot; name: string; time: string }>([
   { key: 'breakfast', name: 'Ontbijt', time: '7:00' },
   { key: 'snack1', name: 'Tussendoor', time: '10:00' },
   { key: 'lunch', name: 'Lunch', time: '12:30' },
   { key: 'snack2', name: 'Vieruurtje', time: '16:00' },
   { key: 'dinner', name: 'Avondeten', time: '19:00' },
-];
+], 'name');
 
-export const GOALS: { key: Goal; name: string; description: string }[] = [
+export const GOALS: { key: Goal; name: string; description: string }[] = localize<{ key: Goal; name: string; description: string }>([
   { key: 'cut', name: 'Afvallen', description: 'Rustig, met een klein tekort' },
   { key: 'maintain', name: 'Op gewicht blijven', description: 'Fitter worden zonder te wisselen in gewicht' },
   { key: 'bulk', name: 'Spieren opbouwen', description: 'Iets meer eten dan je verbruikt' },
-];
+], 'name', 'description');
 
-export const ACTIVITIES: { key: Activity; name: string; description: string; factor: number }[] = [
+export const ACTIVITIES: { key: Activity; name: string; description: string; factor: number }[] = localize<{ key: Activity; name: string; description: string; factor: number }>([
   { key: 'sedentary', name: 'Zittend', description: 'Weinig beweging', factor: 1.2 },
   { key: 'light', name: 'Licht actief', description: '1 tot 3 dagen sport per week', factor: 1.375 },
   { key: 'moderate', name: 'Actief', description: '3 tot 5 dagen sport per week', factor: 1.55 },
   { key: 'active', name: 'Heel actief', description: '6 tot 7 dagen sport per week', factor: 1.725 },
   { key: 'veryActive', name: 'Topsport', description: 'Elke dag zwaar trainen', factor: 1.9 },
-];
+], 'name', 'description');
 
 /** Een klein tekort: ongeveer een kilo per maand, goed vol te houden naast je training. */
 const DEFICIT = 300;
@@ -49,9 +50,9 @@ export function dailyTarget(profile: Profile): Target {
   if (goal === 'bulk') kcal += 300;
   if (goal === 'cut') {
     if (age < 18) {
-      note = 'Je groeit nog. Daarom rekenen we zonder calorietekort. Wil je afvallen, vraag dan raad aan je huisarts.';
+      note = t('Je groeit nog. Daarom rekenen we zonder calorietekort. Wil je afvallen, vraag dan raad aan je huisarts.');
     } else if (bmi(profile) < 18.5) {
-      note = 'Je gewicht is laag voor je lengte. Daarom rekenen we zonder calorietekort. Praat er eens over met je huisarts.';
+      note = t('Je gewicht is laag voor je lengte. Daarom rekenen we zonder calorietekort. Praat er eens over met je huisarts.');
     } else {
       kcal = Math.max(maintenance - DEFICIT, bmr, MIN_KCAL[gender]);
     }
@@ -63,7 +64,7 @@ export function dailyTarget(profile: Profile): Target {
   return { kcal: Math.round(kcal), protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat), note };
 }
 
-export const TIPS = [
+export const TIPS: Key[] = [
   'Heb je nog honger? Eet dan gerust meer. De porties zijn een richtlijn.',
   'Drink ongeveer 1,5 tot 2 liter water per dag, en meer als je traint of als het warm is.',
   'Eén dag anders eten maakt niets uit. Kijk naar je week, niet naar één maaltijd.',

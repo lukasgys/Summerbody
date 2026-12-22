@@ -1,11 +1,13 @@
 import { Search, X } from 'lucide-react';
+import { localize, t } from '../i18n';
 import { useId, useState } from 'react';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
 import { DIETS } from '../lib/meals';
+import { foodName, foodShort } from '../lib/foodText';
 import type { Avoid, FoodPrefs } from '../lib/types';
 import { Choice } from './fields';
 
-const INTOLERANCES: { key: Avoid; name: string }[] = [{ key: 'lactose', name: 'Lactose' }, ...ALLERGENS];
+const INTOLERANCES: { key: Avoid; name: string }[] = [...localize([{ key: 'lactose' as const, name: 'Lactose' }], 'name'), ...ALLERGENS];
 
 export function Chips<T extends string>({ legend, hint, options, value, onChange }: {
   legend: string;
@@ -36,7 +38,7 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
   const id = useId();
   const search = plain(query.trim());
   const found = search
-    ? (Object.keys(foods) as FoodId[]).filter((f) => !value.includes(f) && plain(`${foods[f].name} ${foods[f].short}`).includes(search)).slice(0, 8)
+    ? (Object.keys(foods) as FoodId[]).filter((f) => !value.includes(f) && plain(`${foodName(f)} ${foodShort(f)}`).includes(search)).slice(0, 8)
     : [];
   return (
     <div className="picker">
@@ -46,7 +48,7 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
         <ul className="picked">
           {value.map((f) => (
             <li key={f}>
-              <button type="button" onClick={() => onChange(value.filter((v) => v !== f))} aria-label={`Verwijder ${foods[f].name}`}>{foods[f].name}<X aria-hidden="true" /></button>
+              <button type="button" onClick={() => onChange(value.filter((v) => v !== f))} aria-label={t('Verwijder {name}', { name: foodName(f) })}>{foodName(f)}<X aria-hidden="true" /></button>
             </li>
           ))}
         </ul>
@@ -54,7 +56,7 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
       <div className="search">
         <Search aria-hidden="true" />
         <input
-          id={id} type="text" autoComplete="off" value={query} aria-describedby={`${id}-hint`} placeholder="Zoek een ingrediënt"
+          id={id} type="text" autoComplete="off" value={query} aria-describedby={`${id}-hint`} placeholder={t('Zoek een ingrediënt')}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return;
@@ -67,10 +69,10 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
         />
       </div>
       <div aria-live="polite">
-        {search && !found.length && <p className="muted">Niet gevonden. Dan zit het ook niet in onze recepten.</p>}
+        {search && !found.length && <p className="muted">{t('Niet gevonden. Dan zit het ook niet in onze recepten.')}</p>}
         {found.length > 0 && (
           <ul className="results">
-            {found.map((f) => <li key={f}><button type="button" onClick={() => { onChange([...value, f]); setQuery(''); }}>{foods[f].name}</button></li>)}
+            {found.map((f) => <li key={f}><button type="button" onClick={() => { onChange([...value, f]); setQuery(''); }}>{foodName(f)}</button></li>)}
           </ul>
         )}
       </div>
@@ -79,39 +81,39 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
 }
 
 export const AllergyNotice = () => (
-  <p className="notice">Heb je een allergie? Lees altijd het etiket. Producten verschillen per merk en kunnen sporen bevatten die de app niet kent.</p>
+  <p className="notice">{t('Heb je een allergie? Lees altijd het etiket. Producten verschillen per merk en kunnen sporen bevatten die de app niet kent.')}</p>
 );
 
 export function FoodFields({ value, onChange }: { value: FoodPrefs; onChange: (f: FoodPrefs) => void }) {
   const set = (patch: Partial<FoodPrefs>) => onChange({ ...value, ...patch });
   return (
     <>
-      <Choice legend="Hoe eet je?" value={value.diet} options={DIETS} onChange={(diet) => set({ diet })} />
+      <Choice legend={t('Hoe eet je?')} value={value.diet} options={DIETS} onChange={(diet) => set({ diet })} />
       <Chips
-        legend="Waar kun je niet tegen?" hint="Deze stoffen komen niet in je menu. We vervangen ze of kiezen een ander gerecht."
+        legend={t('Waar kun je niet tegen?')} hint={t('Deze stoffen komen niet in je menu. We vervangen ze of kiezen een ander gerecht.')}
         options={INTOLERANCES} value={value.avoid} onChange={(avoid) => set({ avoid })}
       />
       {value.avoid.length > 0 && <AllergyNotice />}
       <FoodPicker
-        label="Wat lust je niet?" hint="Of ben je allergisch voor iets anders, zoals appel of banaan? Zet het hier ook bij."
+        label={t('Wat lust je niet?')} hint={t('Of ben je allergisch voor iets anders, zoals appel of banaan? Zet het hier ook bij.')}
         value={value.dislikes} onChange={(dislikes) => set({ dislikes })}
       />
       <Choice
-        legend="Hoe vaak eet je per dag?"
+        legend={t('Hoe vaak eet je per dag?')}
         value={String(value.moments) as '3' | '4' | '5'}
         options={[
-          { key: '3', name: '3 keer', description: 'Alleen de maaltijden' },
-          { key: '4', name: '4 keer', description: 'Met een vieruurtje' },
-          { key: '5', name: '5 keer', description: 'Met twee tussendoortjes' },
+          { key: '3', name: t('3 keer'), description: t('Alleen de maaltijden') },
+          { key: '4', name: t('4 keer'), description: t('Met een vieruurtje') },
+          { key: '5', name: t('5 keer'), description: t('Met twee tussendoortjes') },
         ]}
         onChange={(m) => set({ moments: Number(m) as FoodPrefs['moments'] })}
       />
       <Choice
-        legend="Wil je calorieën zien?"
+        legend={t('Wil je calorieën zien?')}
         value={value.showKcal ? 'ja' : 'nee'}
         options={[
-          { key: 'nee', name: 'Nee, toon alleen de maaltijden', description: 'De porties blijven op jouw maat' },
-          { key: 'ja', name: 'Ja, toon calorieën en eiwit' },
+          { key: 'nee', name: t('Nee, toon alleen de maaltijden'), description: t('De porties blijven op jouw maat') },
+          { key: 'ja', name: t('Ja, toon calorieën en eiwit') },
         ]}
         onChange={(k) => set({ showKcal: k === 'ja' })}
       />

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { setLang, t } from './i18n';
 import { exercisesFor, toDateKey, workoutId } from './lib/program';
 import { syncBars, syncReminders } from './lib/native';
 import { checkPlus, savedPlus, SHOW_CUSTOM } from './lib/plus';
@@ -42,6 +43,8 @@ function useToday() {
 export function StoreProvider({ children }: { children: ReactNode }) {
   // Meteen uit de opslag lezen: anders ziet een terugkerende gebruiker eerst de setup.
   const [state, setState] = useState<AppState>(loadState);
+  // Voor het tekenen, zodat elk onderdeel meteen de juiste taal gebruikt.
+  setLang(state.lang);
   const [bought, setPlus] = useState(savedPlus);
   const plus = SHOW_CUSTOM && (bought || state.demo);
   const today = useToday();
@@ -54,11 +57,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { reminder, plan, setupDone, demo } = state;
   useEffect(() => {
     syncReminders(setupDone && !demo ? reminder : null, plan, today);
-  }, [reminder, plan, setupDone, demo, today]);
+  }, [reminder, plan, setupDone, demo, today, state.lang]);
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
     syncBars(state.theme);
   }, [state.theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = state.lang;
+    document.title = t('Summer Body: thuis trainen met een plan');
+  }, [state.lang]);
 
   const store = useMemo<Store>(
     () => ({
@@ -107,8 +115,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           measurements: [...s.measurements.filter((x) => x.date !== m.date), m].sort((a, b) => a.date.localeCompare(b.date)),
           profile: m.weight ? { ...s.profile, weight: m.weight } : s.profile,
         })),
-      startDemo: () => setState((s) => demoState(new Date(), s.theme)),
-      reset: () => setState((s) => ({ ...defaultState(), theme: s.theme })),
+      startDemo: () => setState((s) => demoState(new Date(), s.theme, s.lang)),
+      reset: () => setState((s) => ({ ...defaultState(), theme: s.theme, lang: s.lang })),
     }),
     [state, today, todayKey, plus],
   );

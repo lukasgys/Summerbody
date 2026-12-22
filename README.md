@@ -15,12 +15,14 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 
 - Zeven workouts die per fase zwaarder worden: eerst techniek, dan extra sets, dan kortere rust
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
+- Tik op een oefening en je ziet met tekeningen, stap voor stap, hoe je ze uitvoert
 - Bij elke oefening een lichtere versie, en een stand zonder springen
 - Een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
 - Porties op maat, 3 tot 5 eetmomenten en calorieën alleen als je ze wilt zien
 - Een eigen voedingsschema met je favorieten, je kooktijd en boodschappen tot 6 personen
 - Een boodschappenlijst per afdeling van de winkel
 - Voortgang: elke geplande training, je reeks en je metingen in een grafiek
+- Nederlands, Engels en Frans, met de taal van je toestel als start
 - Lichte en donkere weergave, back-up en herstel
 - Installeerbaar en bruikbaar zonder internet
 
@@ -46,6 +48,12 @@ Bij elke push naar `main` test, bouwt en publiceert GitHub Actions de app. Daarv
 Elk gerecht bestaat uit ingrediënten met hun allergenen en voedingswaarde (`src/data/foods.ts`). Past een ingrediënt niet, dan zoekt de app een vervanger en rekent ze de porties opnieuw uit. Lukt dat niet, dan valt het gerecht weg. Een test loopt 3000 willekeurige combinaties na en controleert dat er nooit iets in het menu staat wat iemand niet mag.
 
 De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen sporen, dus het etiket gaat altijd voor.
+
+## Talen en tekeningen
+
+De teksten staan in `src/i18n`: de schermen in `ui.ts`, de trainingen in `training.ts`, het eten in `food.ts` en de privacytekst en voorwaarden in `legal.ts`. Het Nederlands is de sleutel, dus een ontbrekende vertaling valt meteen op in de tests.
+
+De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan en `src/components/Figure.tsx` tekent er een SVG van. Zo passen ze bij de lichte en donkere weergave en werken ze zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
 
 ## Android
 

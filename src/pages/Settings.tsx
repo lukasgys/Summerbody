@@ -1,9 +1,11 @@
 import { ChevronRight } from 'lucide-react';
+import { midSentence, t } from '../i18n';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Choice, PlanFields, ProfileFields } from '../components/fields';
+import { LanguageChoice } from '../components/Language';
 import { ANDROID, askNotifications, isCancel, saveFile, shareText } from '../lib/native';
-import { currentWeek, dayName } from '../lib/program';
+import { currentWeek, DAYS } from '../lib/program';
 import { parseState } from '../lib/storage';
 import type { Theme } from '../lib/types';
 import { useStore } from '../store';
@@ -21,14 +23,14 @@ export function Settings() {
   const exportData = async () => {
     try {
       await saveFile(`summer-body-${todayKey}.json`, JSON.stringify(state, null, 2));
-      setMessage(ANDROID ? 'Back-up gemaakt.' : 'Back-up gedownload.');
+      setMessage(ANDROID ? t('Back-up gemaakt.') : t('Back-up gedownload.'));
     } catch (error) {
-      if (!isCancel(error)) setMessage('De back-up is niet gelukt. Probeer het opnieuw.');
+      if (!isCancel(error)) setMessage(t('De back-up is niet gelukt. Probeer het opnieuw.'));
     }
   };
 
   const setReminder = async (reminder: string | null) => {
-    if (reminder && !(await askNotifications())) return setMessage('Sta meldingen toe in de instellingen van je telefoon om een herinnering te krijgen.');
+    if (reminder && !(await askNotifications())) return setMessage(t('Sta meldingen toe in de instellingen van je telefoon om een herinnering te krijgen.'));
     update({ reminder });
   };
 
@@ -42,72 +44,73 @@ export function Settings() {
     } catch {
       restored = undefined;
     }
-    if (!restored) return setMessage('Dit bestand is geen back-up van Summer Body. Er is niets veranderd.');
-    update(restored);
+    if (!restored) return setMessage(t('Dit bestand is geen back-up van Summer Body. Er is niets veranderd.'));
+    update({ ...restored, lang: state.lang });
     setProfile(restored.profile);
     setPlan(restored.plan);
-    setMessage('Back-up teruggezet.');
+    setMessage(t('Back-up teruggezet.'));
   };
 
   const share = async () => {
-    const text = `Week ${currentWeek(state.plan, today)} van ${state.plan.totalWeeks} met Summer Body: ${state.completions.length} trainingen gedaan.`;
+    const text = t('Week {week} van {total} met Summer Body: {n} trainingen gedaan.', { week: currentWeek(state.plan, today), total: state.plan.totalWeeks, n: state.completions.length });
     try {
-      if ((await shareText(text)) === 'copied') setMessage('Tekst gekopieerd. Plak hem waar je wilt.');
+      if ((await shareText(text)) === 'copied') setMessage(t('Tekst gekopieerd. Plak hem waar je wilt.'));
     } catch (error) {
-      if (!isCancel(error)) setMessage('Delen lukt niet op dit toestel.');
+      if (!isCancel(error)) setMessage(t('Delen lukt niet op dit toestel.'));
     }
   };
 
   return (
     <div className="page narrow">
-      <h1>Instellingen</h1>
+      <h1>{t('Instellingen')}</h1>
       <Choice<Theme>
-        legend="Weergave" columns value={state.theme}
-        options={[{ key: 'light', name: 'Licht' }, { key: 'dark', name: 'Donker' }]}
+        legend={t('Weergave')} columns value={state.theme}
+        options={[{ key: 'light', name: t('Licht') }, { key: 'dark', name: t('Donker') }]}
         onChange={(theme) => update({ theme })}
       />
+      <LanguageChoice />
       <details>
-        <summary><strong>Profiel</strong><span>{Math.round(state.profile.weight)} kg, {state.profile.height} cm, {state.profile.age} jaar</span></summary>
+        <summary><strong>{t('Profiel')}</strong><span>{t('{kg} kg, {cm} cm, {age} jaar', { kg: Math.round(state.profile.weight), cm: state.profile.height, age: state.profile.age })}</span></summary>
         <ProfileFields value={profile} onChange={setProfile} />
       </details>
       <details>
-        <summary><strong>Schema</strong><span>{state.plan.trainingDays.map((d) => dayName(d).slice(0, 2).toLowerCase()).join(', ')}, {state.plan.totalWeeks} weken</span></summary>
+        <summary><strong>{t('Schema')}</strong><span>{t('{days}, {n} weken', { days: DAYS.filter((d) => state.plan.trainingDays.includes(d.key)).map((d) => midSentence(d.short)).join(', '), n: state.plan.totalWeeks })}</span></summary>
         <PlanFields value={plan} onChange={setPlan} />
       </details>
       <Link className="row-link" to="/eetvoorkeuren">
-        <span><strong>Allergieën en voorkeuren</strong><small>{summary(state.food)}</small></span><ChevronRight aria-hidden="true" />
+        <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(state.food)}</small></span><ChevronRight aria-hidden="true" />
       </Link>
-      <label className="check"><input type="checkbox" checked={state.lowImpact} onChange={(e) => update({ lowImpact: e.target.checked })} /> Oefeningen zonder springen</label>
+      <label className="check"><input type="checkbox" checked={state.lowImpact} onChange={(e) => update({ lowImpact: e.target.checked })} /> {t('Oefeningen zonder springen')}</label>
       {ANDROID && (
         <div className="reminder">
-          <label className="check"><input type="checkbox" checked={state.reminder !== null} onChange={(e) => setReminder(e.target.checked ? '18:00' : null)} /> Herinner me op trainingsdagen</label>
-          {state.reminder && <input type="time" aria-label="Uur van de herinnering" value={state.reminder} onChange={(e) => e.target.value && update({ reminder: e.target.value })} />}
+          <label className="check"><input type="checkbox" checked={state.reminder !== null} onChange={(e) => setReminder(e.target.checked ? '18:00' : null)} /> {t('Herinner me op trainingsdagen')}</label>
+          {state.reminder && <input type="time" aria-label={t('Uur van de herinnering')} value={state.reminder} onChange={(e) => e.target.value && update({ reminder: e.target.value })} />}
         </div>
       )}
       {changed && (
         <div className="save-bar">
-          <button className="btn" onClick={() => { setProfile(state.profile); setPlan(state.plan); }}>Annuleer</button>
-          <button className="btn primary" onClick={() => { update({ profile, plan }); setMessage('Wijzigingen bewaard.'); }}>Bewaar wijzigingen</button>
+          <button className="btn" onClick={() => { setProfile(state.profile); setPlan(state.plan); }}>{t('Annuleer')}</button>
+          <button className="btn primary" onClick={() => { update({ profile, plan }); setMessage(t('Wijzigingen bewaard.')); }}>{t('Bewaar wijzigingen')}</button>
         </div>
       )}
 
-      <h2>Je gegevens</h2>
-      <p className="muted">Alles staat alleen op dit toestel. Maak een back-up als je van toestel wisselt.</p>
+      <h2>{t('Je gegevens')}</h2>
+      <p className="muted">{t('Alles staat alleen op dit toestel. Maak een back-up als je van toestel wisselt.')}</p>
       <div className="btn-stack">
-        <button className="btn" onClick={exportData}>{ANDROID ? 'Maak een back-up' : 'Download een back-up'}</button>
-        <label className="btn">Zet een back-up terug<input className="sr-only" type="file" accept="application/json,.json" onChange={(e) => importData(e.target)} /></label>
-        <button className="btn" onClick={share}>Deel je voortgang</button>
-        <button className="btn danger" onClick={() => confirmDialog.current?.showModal()}>Wis alles</button>
+        <button className="btn" onClick={exportData}>{ANDROID ? t('Maak een back-up') : t('Download een back-up')}</button>
+        <label className="btn">{t('Zet een back-up terug')}<input className="sr-only" type="file" accept="application/json,.json" onChange={(e) => importData(e.target)} /></label>
+        <button className="btn" onClick={share}>{t('Deel je voortgang')}</button>
+        <button className="btn danger" onClick={() => confirmDialog.current?.showModal()}>{t('Wis alles')}</button>
       </div>
       <p role="status" className="status">{message}</p>
-      <p className="legal"><Link to="/privacy">Privacy</Link> <Link to="/terms">Voorwaarden</Link></p>
+      <p className="legal"><Link to="/privacy">{t('Privacy')}</Link> <Link to="/terms">{t('Voorwaarden')}</Link></p>
 
       <dialog ref={confirmDialog} aria-labelledby="wis">
-        <h2 id="wis">Alles wissen?</h2>
-        <p>Je schema, trainingen en metingen verdwijnen van dit toestel. Dit kun je niet ongedaan maken.</p>
+        <h2 id="wis">{t('Alles wissen?')}</h2>
+        <p>{t('Je schema, trainingen en metingen verdwijnen van dit toestel. Dit kun je niet ongedaan maken.')}</p>
         <form method="dialog" className="btn-row">
-          <button className="btn">Behoud mijn gegevens</button>
-          <button className="btn danger" onClick={() => { reset(); navigate('/setup'); }}>Wis alles</button>
+          <button className="btn">{t('Behoud mijn gegevens')}</button>
+          <button className="btn danger" onClick={() => { reset(); navigate('/setup'); }}>{t('Wis alles')}</button>
         </form>
       </dialog>
     </div>

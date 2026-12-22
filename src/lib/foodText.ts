@@ -1,0 +1,48 @@
+import { foods, type FoodId } from '../data/foods';
+import type { Recipe } from '../data/recipes';
+import { getLang } from '../i18n';
+import { foodNames, recipeTexts } from '../i18n/food';
+
+const ARTICLE = /^(le |la |les |l’)/;
+/** 'de poulet', maar 'd’avocat' en 'd’huile'. Het Franse houmous en haricots krijgen gewoon 'de'. */
+const de = (word: string) => (/^(?:[aeiouâéèêœ]|huile)/i.test(word) ? `d’${word}` : `de ${word}`);
+
+export function foodName(id: FoodId): string {
+  const lang = getLang();
+  return lang === 'nl' ? foods[id].name : foodNames[id][lang][0];
+}
+
+export function foodShort(id: FoodId): string {
+  const lang = getLang();
+  return lang === 'nl' ? foods[id].short : foodNames[id][lang][1].replace(ARTICLE, '');
+}
+
+/** Vult de ingrediënten, of hun vervangers, in de naam en de bereiding van een gerecht in. */
+export function dishText(recipe: Pick<Recipe, 'id' | 'name' | 'steps'>, used: Map<string, FoodId>): { name: string; steps: string[] } {
+  const lang = getLang();
+  const [name, ...steps] = lang === 'nl' ? [recipe.name, ...recipe.steps] : recipeTexts[recipe.id][lang];
+  const fill = (text: string, article: boolean) => {
+    const filled = text.replace(/\{(\w+)\}/g, (_, key) => {
+      const id = used.get(key);
+      if (!id) return '';
+      return article && lang === 'fr' ? foodNames[id].fr[1] : foodShort(id);
+    });
+    const end = lang === 'fr' ? filled.replace(/ :/g, '\u00a0:') : filled;
+    return end[0].toUpperCase() + end.slice(1);
+  };
+  return { name: fill(name, false), steps: steps.map((s) => fill(s, true)) };
+}
+
+/** '250 g rijst' of '1½ banaan', in de gekozen taal. */
+export function describeFood(id: FoodId, amount: number): string {
+  const lang = getLang();
+  const { piece, unit } = foods[id];
+  const name = foodName(id);
+  if (!piece) return `${amount} ${unit ?? 'g'} ${lang === 'fr' ? de(name) : name}`;
+  const [one, many] = lang === 'nl' ? [piece[1], piece[2]] : [foodNames[id][lang][2]!, foodNames[id][lang][3]!];
+  const count = Math.round((amount / piece[0]) * 2) / 2;
+  const whole = Math.floor(count);
+  // Het Frans begint pas vanaf twee met het meervoud.
+  const plural = lang === 'fr' ? count >= 2 : count > 1;
+  return `${whole || ''}${count > whole ? '½' : ''} ${plural ? many : one}`;
+}

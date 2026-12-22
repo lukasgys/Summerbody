@@ -1,4 +1,5 @@
 import type { Allergen, FoodId } from '../data/foods';
+import type { Lang } from '../i18n';
 
 export type DayKey = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
@@ -85,6 +86,7 @@ export interface AppState {
   setupDone: boolean;
   demo: boolean;
   theme: Theme;
+  lang: Lang;
   plan: Plan;
   profile: Profile;
   food: FoodPrefs;

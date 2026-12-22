@@ -1,4 +1,5 @@
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { midSentence, t, td } from '../i18n';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { workouts } from '../data/workouts';
@@ -14,16 +15,16 @@ export function Workouts() {
 
   return (
     <div className="page">
-      <h1>Workouts</h1>
+      <h1>{t('Workouts')}</h1>
       <div className="stepper">
-        <button className="icon-btn" aria-label="Vorige week" disabled={week === 1} onClick={() => setWeek(week - 1)}><ChevronLeft aria-hidden="true" /></button>
+        <button className="icon-btn" aria-label={t('Vorige week')} disabled={week === 1} onClick={() => setWeek(week - 1)}><ChevronLeft aria-hidden="true" /></button>
         <div aria-live="polite">
-          <strong>Week {week}{week === now && ', deze week'}</strong>
-          <span>{doneInWeek(completions, plan, week)} van {plan.trainingDays.length} gedaan</span>
+          <strong>{week === now ? t('Week {week}, deze week', { week }) : t('Week {week}', { week })}</strong>
+          <span>{t('{n} van {total} gedaan', { n: doneInWeek(completions, plan, week), total: plan.trainingDays.length })}</span>
         </div>
-        <button className="icon-btn" aria-label="Volgende week" disabled={week === plan.totalWeeks} onClick={() => setWeek(week + 1)}><ChevronRight aria-hidden="true" /></button>
+        <button className="icon-btn" aria-label={t('Volgende week')} disabled={week === plan.totalWeeks} onClick={() => setWeek(week + 1)}><ChevronRight aria-hidden="true" /></button>
       </div>
-      <p className="phase-note"><strong>Fase {phase.title.toLowerCase()}, week {phase.from} tot {phase.to}.</strong> {phase.hint}</p>
+      <p className="phase-note"><strong>{t('Fase {phase}, week {from} tot {to}.', { phase: midSentence(phase.title), from: phase.from, to: phase.to })}</strong> {phase.hint}</p>
       <ul className="workout-list">
         {DAYS.map((d) => {
           const planned = plan.trainingDays.includes(d.key);
@@ -33,10 +34,10 @@ export function Workouts() {
           return (
             <li key={d.key} className={planned ? '' : 'extra'}>
               <Link to={`/workout/${week}/${d.key}`}>
-                <span className="day">{isToday ? 'Vandaag' : d.name}</span>
-                <strong>{workouts[d.key].title}</strong>
-                <span className="meta">{exercises.length} oefeningen, {estimateMinutes(exercises)} min{!planned && ', extra'}</span>
-                {done ? <span className="done-mark"><Check aria-hidden="true" /><span className="sr-only">Gedaan</span></span> : <ChevronRight aria-hidden="true" />}
+                <span className="day">{isToday ? t('Vandaag') : d.name}</span>
+                <strong>{td(workouts[d.key].title)}</strong>
+                <span className="meta">{t('{n} oefeningen, {min} min', { n: exercises.length, min: estimateMinutes(exercises) })}{!planned && t(', extra')}</span>
+                {done ? <span className="done-mark"><Check aria-hidden="true" /><span className="sr-only">{t('Gedaan')}</span></span> : <ChevronRight aria-hidden="true" />}
               </Link>
             </li>
           );
