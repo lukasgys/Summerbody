@@ -1,5 +1,4 @@
-import { menus } from '../data/meals';
-import type { Activity, DayKey, DayMenu, Gender, Goal, Meal, MealSlot, Profile } from './types';
+import type { Activity, Gender, Goal, MealSlot, Profile } from './types';
 
 export const SLOTS: { key: MealSlot; name: string; time: string }[] = [
   { key: 'breakfast', name: 'Ontbijt', time: '7:00' },
@@ -10,9 +9,9 @@ export const SLOTS: { key: MealSlot; name: string; time: string }[] = [
 ];
 
 export const GOALS: { key: Goal; name: string; description: string }[] = [
-  { key: 'cut', name: 'Afvallen', description: 'Vet verliezen, spieren behouden' },
+  { key: 'cut', name: 'Afvallen', description: 'Rustig, met een klein tekort' },
   { key: 'maintain', name: 'Op gewicht blijven', description: 'Fitter worden zonder te wisselen in gewicht' },
-  { key: 'bulk', name: 'Spieren opbouwen', description: 'Meer eten dan je verbruikt' },
+  { key: 'bulk', name: 'Spieren opbouwen', description: 'Iets meer eten dan je verbruikt' },
 ];
 
 export const ACTIVITIES: { key: Activity; name: string; description: string; factor: number }[] = [
@@ -22,6 +21,9 @@ export const ACTIVITIES: { key: Activity; name: string; description: string; fac
   { key: 'active', name: 'Heel actief', description: '6 tot 7 dagen sport per week', factor: 1.725 },
   { key: 'veryActive', name: 'Topsport', description: 'Elke dag zwaar trainen', factor: 1.9 },
 ];
+
+/** Een klein tekort: ongeveer een kilo per maand, goed vol te houden naast je training. */
+const DEFICIT = 300;
 
 const MIN_KCAL: Record<Gender, number> = { male: 1500, female: 1200 };
 
@@ -51,7 +53,7 @@ export function dailyTarget(profile: Profile): Target {
     } else if (bmi(profile) < 18.5) {
       note = 'Je gewicht is laag voor je lengte. Daarom rekenen we zonder calorietekort. Praat er eens over met je huisarts.';
     } else {
-      kcal = Math.max(maintenance - 500, bmr, MIN_KCAL[gender]);
+      kcal = Math.max(maintenance - DEFICIT, bmr, MIN_KCAL[gender]);
     }
   }
 
@@ -61,62 +63,10 @@ export function dailyTarget(profile: Profile): Target {
   return { kcal: Math.round(kcal), protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat), note };
 }
 
-export const menuTotal = (menu: DayMenu) => SLOTS.reduce((sum, s) => sum + menu[s.key].kcal, 0);
-
-/** Hoeveel groter of kleiner de porties moeten zijn, in stappen van 5%. */
-export function portionFactor(menu: DayMenu, targetKcal: number): number {
-  const factor = Math.round((targetKcal / menuTotal(menu)) * 20) / 20;
-  return Math.min(2, Math.max(0.6, factor));
-}
-
-const AMOUNT = /^(\d+)(g|ml) /;
-
-/** Past gram en milliliter aan; losse stuks zoals "1 banaan" blijven heel. */
-export function scaleItem(item: string, factor: number): string {
-  return item.replace(AMOUNT, (_, amount, unit) => `${Math.max(5, Math.round((Number(amount) * factor) / 5) * 5)} ${unit} `);
-}
-
-export function scaleMeal(meal: Meal, factor: number): Meal {
-  const scale = (n: number) => Math.round(n * factor);
-  return {
-    ...meal,
-    kcal: scale(meal.kcal),
-    protein: scale(meal.protein),
-    carbs: scale(meal.carbs),
-    fat: scale(meal.fat),
-    items: meal.items.map((item) => scaleItem(item, factor)),
-  };
-}
-
-/** Telt gelijke ingrediënten van de gekozen dagen bij elkaar op. */
-export function shoppingList(days: DayKey[], targetKcal: number): string[] {
-  const weighed = new Map<string, { amount: number; unit: string }>();
-  const loose = new Map<string, number>();
-  for (const day of days) {
-    const factor = portionFactor(menus[day], targetKcal);
-    for (const { key } of SLOTS) {
-      for (const raw of menus[day][key].items) {
-        const item = scaleItem(raw, factor);
-        const match = item.match(/^(\d+) (g|ml) (.+)$/);
-        if (match) {
-          const id = `${match[3].toLowerCase()}|${match[2]}`;
-          weighed.set(id, { amount: (weighed.get(id)?.amount ?? 0) + Number(match[1]), unit: match[2] });
-        } else {
-          loose.set(item, (loose.get(item) ?? 0) + 1);
-        }
-      }
-    }
-  }
-  const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
-  return [
-    ...[...weighed].map(([id, v]) => `${capital(id.split('|')[0])}, ${v.amount} ${v.unit}`),
-    ...[...loose].map(([name, count]) => (count > 1 ? `${capital(name)} (${count} keer)` : capital(name))),
-  ].sort((a, b) => a.localeCompare(b, 'nl'));
-}
-
 export const TIPS = [
+  'Heb je nog honger? Eet dan gerust meer. De porties zijn een richtlijn.',
   'Drink ongeveer 1,5 tot 2 liter water per dag, en meer als je traint of als het warm is.',
-  'Mik op 1,6 tot 2 gram eiwit per kilo lichaamsgewicht, verspreid over de dag.',
+  'Eén dag anders eten maakt niets uit. Kijk naar je week, niet naar één maaltijd.',
   'Kies volkoren granen, havermout, quinoa of zoete aardappel als basis.',
   'Kook vooruit voor drukke dagen, dan kies je minder snel voor iets kant-en-klaars.',
   'Eet een paar uur voor je training. Vlak ervoor volstaat een stuk fruit.',

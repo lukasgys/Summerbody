@@ -1,9 +1,10 @@
 import { Check, ChevronRight, Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { SunHero } from '../components/SunHero';
-import { menus } from '../data/meals';
+import { applyImpact } from '../data/variants';
 import { workouts } from '../data/workouts';
-import { dailyTarget, portionFactor, scaleMeal, SLOTS } from '../lib/nutrition';
+import { SLOTS } from '../lib/nutrition';
+import { useMenu } from '../lib/useMenu';
 import {
   currentWeek, dateOf, dayKeyOf, dayName, DAYS, daysLeft, doneInWeek, estimateMinutes, exercisesFor,
   isDone, isFinished, nextSession, phaseOf, streak, toDateKey, workoutId,
@@ -14,7 +15,7 @@ const WATER_GOAL = 8;
 
 export function Today() {
   const { state, today, todayKey, setWater, toggleMeal, update } = useStore();
-  const { plan, completions, profile } = state;
+  const { plan, completions } = state;
   const week = currentWeek(plan, today);
   const day = dayKeyOf(today);
   const finished = isFinished(plan, today);
@@ -24,14 +25,14 @@ export function Today() {
 
   const training = !finished && plan.trainingDays.includes(day);
   const done = isDone(completions, week, day);
-  const exercises = exercisesFor(day, week, plan.totalWeeks);
+  const exercises = applyImpact(exercisesFor(day, week, plan.totalWeeks), state.lowImpact);
   const started = (state.sets[workoutId(week, day)] ?? []).some((n) => n > 0);
   const next = nextSession(plan, completions, today);
 
-  const target = dailyTarget(profile);
-  const factor = portionFactor(menus[day], target.kcal);
-  const eaten = state.meals[todayKey] ?? [];
-  const eatenKcal = eaten.reduce((sum, slot) => sum + scaleMeal(menus[day][slot], factor).kcal, 0);
+  const { target, plates } = useMenu(day);
+  const eaten = (state.meals[todayKey] ?? []).filter((slot) => plates[slot]);
+  const eatenKcal = eaten.reduce((sum, slot) => sum + plates[slot]!.kcal, 0);
+  const slots = SLOTS.filter((s) => plates[s.key]);
   const water = state.water[todayKey] ?? 0;
 
   return (
@@ -114,14 +115,14 @@ export function Today() {
         <section aria-labelledby="eten">
           <div className="section-head">
             <h2 id="eten">Eten vandaag</h2>
-            <p>{eatenKcal} van {target.kcal} kcal</p>
+            <p>{state.food.showKcal ? `${eatenKcal} van ${target.kcal} kcal` : `${eaten.length} van ${slots.length} maaltijden`}</p>
           </div>
           <ul className="meal-checks">
-            {SLOTS.map((s) => (
+            {slots.map((s) => (
               <li key={s.key}>
                 <label>
                   <input type="checkbox" checked={eaten.includes(s.key)} onChange={() => toggleMeal(s.key)} />
-                  <span><small>{s.name}</small>{menus[day][s.key].name}</span>
+                  <span><small>{s.name}</small>{plates[s.key]!.name}</span>
                 </label>
               </li>
             ))}

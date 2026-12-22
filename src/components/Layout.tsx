@@ -11,6 +11,7 @@ const NAV = [
   { to: '/settings', label: 'Instellingen', icon: Settings },
 ];
 
+const FOOD = ['/eetvoorkeuren', '/eigen-schema'];
 const PUBLIC = ['/privacy', '/terms'];
 
 export function Layout() {
@@ -22,7 +23,7 @@ export function Layout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  if (!state.setupDone && !PUBLIC.includes(pathname)) return <Navigate to="/setup" replace />;
+  if (!state.setupDone && !PUBLIC.includes(pathname.replace(/\/$/, ''))) return <Navigate to="/setup" replace />;
 
   return (
     <div className="shell">
@@ -37,7 +38,7 @@ export function Layout() {
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) => (isActive || (to === '/workouts' && pathname.startsWith('/workout')) ? 'active' : '')}
+              className={({ isActive }) => (isActive || (to === '/workouts' && pathname.startsWith('/workout')) || (to === '/nutrition' && FOOD.includes(pathname)) ? 'active' : '')}
             >
               <Icon aria-hidden="true" />
               <span>{label}</span>

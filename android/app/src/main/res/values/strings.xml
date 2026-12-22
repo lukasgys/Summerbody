@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Summer Body</string>
+    <string name="title_activity_main">Summer Body</string>
+    <string name="package_name">io.github.r1075032.summerbody</string>
+    <string name="custom_url_scheme">io.github.r1075032.summerbody</string>
+</resources>

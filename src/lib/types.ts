@@ -1,3 +1,5 @@
+import type { Allergen, FoodId } from '../data/foods';
+
 export type DayKey = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 export interface Exercise {
@@ -14,17 +16,33 @@ export interface Workout {
   exercises: Exercise[];
 }
 
-export interface Meal {
-  name: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  items: string[];
+export type MealSlot = 'breakfast' | 'snack1' | 'lunch' | 'snack2' | 'dinner';
+
+export type Diet = 'alles' | 'geenVarken' | 'pescotarisch' | 'vegetarisch' | 'veganistisch';
+export type Avoid = Allergen | 'lactose';
+
+/** Wat iemand niet mag, niet wil of niet lust. */
+export interface FoodPrefs {
+  diet: Diet;
+  avoid: Avoid[];
+  dislikes: FoodId[];
+  /** Eetmomenten per dag. */
+  moments: 3 | 4 | 5;
+  showKcal: boolean;
+  /** Zelf gekozen gerechten: "dag-moment" of, bij een eigen schema, "maandag|dag-moment". */
+  swaps: Record<string, string>;
 }
 
-export type MealSlot = 'breakfast' | 'snack1' | 'lunch' | 'snack2' | 'dinner';
-export type DayMenu = Record<MealSlot, Meal>;
+/** Wensen voor het eigen voedingsschema. */
+export interface CustomPlan {
+  on: boolean;
+  favorites: FoodId[];
+  maxMinutes: 15 | 30 | 60;
+  cookTwice: boolean;
+  sameBreakfast: boolean;
+  persons: number;
+  seed: number;
+}
 
 export type Gender = 'male' | 'female';
 export type Goal = 'cut' | 'maintain' | 'bulk';
@@ -69,6 +87,12 @@ export interface AppState {
   theme: Theme;
   plan: Plan;
   profile: Profile;
+  food: FoodPrefs;
+  custom: CustomPlan;
+  /** Oefeningen zonder springen. */
+  lowImpact: boolean;
+  /** Uur van de herinnering op trainingsdagen (UU:MM), alleen in de Android-app. */
+  reminder: string | null;
   completions: Completion[];
   /** Afgevinkte sets per workout: "week-dag" -> aantal sets per oefening. */
   sets: Record<string, number[]>;

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { exercisesFor, toDateKey, workoutId } from './lib/program';
+import { syncBars, syncReminders } from './lib/native';
+import { checkPlus, savedPlus, SHOW_CUSTOM } from './lib/plus';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
 import type { AppState, DayKey, MealSlot, Measurement } from './lib/types';
 
@@ -7,6 +9,9 @@ interface Store {
   state: AppState;
   today: Date;
   todayKey: string;
+  /** Heeft deze gebruiker het eigen voedingsschema gekocht? In het voorbeeld staat het open. */
+  plus: boolean;
+  setPlus: (plus: boolean) => void;
   update: (patch: Partial<AppState>) => void;
   setSets: (week: number, day: DayKey, exercise: number, done: number) => void;
   toggleWorkout: (week: number, day: DayKey) => void;
@@ -37,12 +42,22 @@ function useToday() {
 export function StoreProvider({ children }: { children: ReactNode }) {
   // Meteen uit de opslag lezen: anders ziet een terugkerende gebruiker eerst de setup.
   const [state, setState] = useState<AppState>(loadState);
+  const [bought, setPlus] = useState(savedPlus);
+  const plus = SHOW_CUSTOM && (bought || state.demo);
   const today = useToday();
   const todayKey = toDateKey(today);
 
   useEffect(() => saveState(state), [state]);
   useEffect(() => {
+    checkPlus().then(setPlus);
+  }, []);
+  const { reminder, plan, setupDone, demo } = state;
+  useEffect(() => {
+    syncReminders(setupDone && !demo ? reminder : null, plan, today);
+  }, [reminder, plan, setupDone, demo, today]);
+  useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
+    syncBars(state.theme);
   }, [state.theme]);
 
   const store = useMemo<Store>(
@@ -50,6 +65,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state,
       today,
       todayKey,
+      plus,
+      setPlus,
       update: (patch) => setState((s) => ({ ...s, ...patch })),
       setSets: (week, day, exercise, done) =>
         setState((s) => {
@@ -93,7 +110,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startDemo: () => setState((s) => demoState(new Date(), s.theme)),
       reset: () => setState((s) => ({ ...defaultState(), theme: s.theme })),
     }),
-    [state, today, todayKey],
+    [state, today, todayKey, plus],
   );
 
   return <Context.Provider value={store}>{children}</Context.Provider>;

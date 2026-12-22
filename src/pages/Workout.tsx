@@ -2,6 +2,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { RestTimer, unlockAudio } from '../components/RestTimer';
+import { applyImpact, EASIER } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { currentWeek, dayName, estimateMinutes, exercisesFor, isDone, workoutId } from '../lib/program';
 import type { DayKey } from '../lib/types';
@@ -19,7 +20,7 @@ export function WorkoutPage() {
   if (!params.day || !Object.hasOwn(workouts, params.day) || !validWeek) return <NotFound />;
 
   const day = params.day as DayKey;
-  const exercises = exercisesFor(day, week, state.plan.totalWeeks);
+  const exercises = applyImpact(exercisesFor(day, week, state.plan.totalWeeks), state.lowImpact);
   const sets = state.sets[workoutId(week, day)] ?? [];
   const totalSets = exercises.reduce((n, e) => n + e.sets, 0);
   const doneSets = exercises.reduce((n, e, i) => n + Math.min(e.sets, sets[i] ?? 0), 0);
@@ -69,6 +70,12 @@ export function WorkoutPage() {
               </div>
               <p className="ex-meta">{e.sets} {e.sets === 1 ? 'keer' : 'sets van'} {e.reps}{e.rest > 0 && `, ${e.rest} sec rust`}</p>
               <p className="ex-tip">{e.tip}.</p>
+              {EASIER[e.name] && !ready && (
+                <details className="easier">
+                  <summary>Te zwaar?</summary>
+                  <p>{EASIER[e.name]}</p>
+                </details>
+              )}
               <div className="ex-sets">
                 <div className="dots">
                   {Array.from({ length: e.sets }, (_, n) => (
