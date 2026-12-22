@@ -1,0 +1,106 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { exercisesFor, toDateKey, workoutId } from './lib/program';
+import { defaultState, demoState, loadState, saveState } from './lib/storage';
+import type { AppState, DayKey, MealSlot, Measurement } from './lib/types';
+
+interface Store {
+  state: AppState;
+  today: Date;
+  todayKey: string;
+  update: (patch: Partial<AppState>) => void;
+  setSets: (week: number, day: DayKey, exercise: number, done: number) => void;
+  toggleWorkout: (week: number, day: DayKey) => void;
+  setWater: (glasses: number) => void;
+  toggleMeal: (slot: MealSlot) => void;
+  addMeasurement: (m: Measurement) => void;
+  startDemo: () => void;
+  reset: () => void;
+}
+
+const Context = createContext<Store | null>(null);
+
+/** Springt om middernacht naar de volgende dag, ook als de app open blijft staan. */
+function useToday() {
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const check = () => setToday((old) => (toDateKey(old) === toDateKey(new Date()) ? old : new Date()));
+    const id = setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return today;
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  // Meteen uit de opslag lezen: anders ziet een terugkerende gebruiker eerst de setup.
+  const [state, setState] = useState<AppState>(loadState);
+  const today = useToday();
+  const todayKey = toDateKey(today);
+
+  useEffect(() => saveState(state), [state]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+  }, [state.theme]);
+
+  const store = useMemo<Store>(
+    () => ({
+      state,
+      today,
+      todayKey,
+      update: (patch) => setState((s) => ({ ...s, ...patch })),
+      setSets: (week, day, exercise, done) =>
+        setState((s) => {
+          const id = workoutId(week, day);
+          const exercises = exercisesFor(day, week, s.plan.totalWeeks);
+          const row = exercises.map((_, i) => (i === exercise ? done : (s.sets[id]?.[i] ?? 0)));
+          const complete = exercises.every((e, i) => row[i] >= e.sets);
+          const others = s.completions.filter((c) => !(c.week === week && c.day === day));
+          return {
+            ...s,
+            sets: { ...s.sets, [id]: row },
+            completions: complete ? [...others, { week, day, date: todayKey }] : others,
+          };
+        }),
+      toggleWorkout: (week, day) =>
+        setState((s) => {
+          const id = workoutId(week, day);
+          const done = s.completions.some((c) => c.week === week && c.day === day);
+          const { [id]: _, ...rest } = s.sets;
+          return done
+            ? { ...s, sets: rest, completions: s.completions.filter((c) => !(c.week === week && c.day === day)) }
+            : {
+                ...s,
+                sets: { ...s.sets, [id]: exercisesFor(day, week, s.plan.totalWeeks).map((e) => e.sets) },
+                completions: [...s.completions, { week, day, date: todayKey }],
+              };
+        }),
+      setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.max(0, glasses) } })),
+      toggleMeal: (slot) =>
+        setState((s) => {
+          const eaten = s.meals[todayKey] ?? [];
+          const next = eaten.includes(slot) ? eaten.filter((m) => m !== slot) : [...eaten, slot];
+          return { ...s, meals: { ...s.meals, [todayKey]: next } };
+        }),
+      addMeasurement: (m) =>
+        setState((s) => ({
+          ...s,
+          measurements: [...s.measurements.filter((x) => x.date !== m.date), m].sort((a, b) => a.date.localeCompare(b.date)),
+          profile: m.weight ? { ...s.profile, weight: m.weight } : s.profile,
+        })),
+      startDemo: () => setState((s) => demoState(new Date(), s.theme)),
+      reset: () => setState((s) => ({ ...defaultState(), theme: s.theme })),
+    }),
+    [state, today, todayKey],
+  );
+
+  return <Context.Provider value={store}>{children}</Context.Provider>;
+}
+
+export function useStore() {
+  const store = useContext(Context);
+  if (!store) throw new Error('useStore hoort binnen StoreProvider');
+  return store;
+}

@@ -1,0 +1,56 @@
+import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router';
+import { Layout } from './components/Layout';
+import { NotFound, Privacy, Terms } from './pages/Info';
+import { Nutrition } from './pages/Nutrition';
+import { Progress } from './pages/Progress';
+import { Settings } from './pages/Settings';
+import { Setup } from './pages/Setup';
+import { Today } from './pages/Today';
+import { WorkoutPage } from './pages/Workout';
+import { Workouts } from './pages/Workouts';
+import { StoreProvider } from './store';
+
+function Crash() {
+  return (
+    <main className="page narrow">
+      <h1>De app is vastgelopen</h1>
+      <p>Je gegevens staan nog op dit toestel. Laad de pagina opnieuw om verder te gaan.</p>
+      <button className="btn primary" onClick={() => location.reload()}>Opnieuw laden</button>
+    </main>
+  );
+}
+
+const routes = [
+  { path: '/setup', element: <Setup />, errorElement: <Crash /> },
+  {
+    element: <Layout />,
+    errorElement: <Crash />,
+    children: [
+      { path: '/', element: <Today /> },
+      { path: '/workouts', element: <Workouts /> },
+      { path: '/workout/:day', element: <WorkoutPage /> },
+      { path: '/workout/:week/:day', element: <WorkoutPage /> },
+      { path: '/nutrition', element: <Nutrition /> },
+      { path: '/progress', element: <Progress /> },
+      { path: '/settings', element: <Settings /> },
+      { path: '/privacy', element: <Privacy /> },
+      { path: '/terms', element: <Terms /> },
+      { path: '/index.html', element: <Navigate to="/" replace /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+];
+
+// Een los HTML-bestand heeft geen server, dus daar staan de routes achter een #.
+const router =
+  import.meta.env.MODE === 'single'
+    ? createHashRouter(routes)
+    : createBrowserRouter(routes, { basename: import.meta.env.BASE_URL.replace(/\/$/, '') });
+
+export function App() {
+  return (
+    <StoreProvider>
+      <RouterProvider router={router} />
+    </StoreProvider>
+  );
+}

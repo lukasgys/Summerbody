@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react';
+import { ACTIVITIES, GOALS } from '../lib/nutrition';
+import { DAYS, sortDays } from '../lib/program';
+import type { DayKey, Plan, Profile } from '../lib/types';
+
+export function Choice<T extends string>({ legend, value, options, onChange, columns }: {
+  legend: string;
+  value: T;
+  options: { key: T; name: string; description?: string }[];
+  onChange: (value: T) => void;
+  columns?: boolean;
+}) {
+  return (
+    <fieldset className={`choice ${columns ? 'columns' : ''}`}>
+      <legend>{legend}</legend>
+      <div>
+        {options.map((o) => (
+          <label key={o.key}>
+            <input type="radio" name={legend} checked={value === o.key} onChange={() => onChange(o.key)} />
+            <span>
+              <strong>{o.name}</strong>
+              {o.description && <small>{o.description}</small>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Range({ label, value, unit, min, max, onChange }: {
+  label: string;
+  value: number;
+  unit: string;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="range">
+      <span>{label}</span>
+      <output>{value} {unit}</output>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        aria-valuetext={`${value} ${unit}`}
+        style={{ '--fill': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
+  );
+}
+
+export function ProfileFields({ value, onChange }: { value: Profile; onChange: (p: Profile) => void }) {
+  const set = (patch: Partial<Profile>) => onChange({ ...value, ...patch });
+  return (
+    <>
+      <Range label="Gewicht" value={Math.round(value.weight)} unit="kg" min={40} max={150} onChange={(weight) => set({ weight })} />
+      <Range label="Lengte" value={value.height} unit="cm" min={140} max={220} onChange={(height) => set({ height })} />
+      <Range label="Leeftijd" value={value.age} unit="jaar" min={16} max={80} onChange={(age) => set({ age })} />
+      <Choice
+        legend="Geslacht, voor de berekening van je verbruik"
+        columns
+        value={value.gender}
+        options={[{ key: 'male', name: 'Man' }, { key: 'female', name: 'Vrouw' }]}
+        onChange={(gender) => set({ gender })}
+      />
+      <Choice legend="Wat is je doel?" value={value.goal} options={GOALS} onChange={(goal) => set({ goal })} />
+      <Choice legend="Hoe actief ben je?" value={value.activity} options={ACTIVITIES} onChange={(activity) => set({ activity })} />
+    </>
+  );
+}
+
+export function PlanFields({ value, onChange, children }: { value: Plan; onChange: (p: Plan) => void; children?: ReactNode }) {
+  const toggle = (day: DayKey) => {
+    const on = value.trainingDays.includes(day);
+    if (on && value.trainingDays.length === 1) return;
+    onChange({ ...value, trainingDays: sortDays(on ? value.trainingDays.filter((d) => d !== day) : [...value.trainingDays, day]) });
+  };
+  return (
+    <>
+      <fieldset className="day-picker">
+        <legend>Op welke dagen train je?</legend>
+        <div>
+          {DAYS.map((d) => (
+            <label key={d.key}>
+              <input type="checkbox" checked={value.trainingDays.includes(d.key)} onChange={() => toggle(d.key)} />
+              <span><abbr title={d.name}>{d.short}</abbr></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Range label="Duur" value={value.totalWeeks} unit="weken" min={4} max={24} onChange={(totalWeeks) => onChange({ ...value, totalWeeks })} />
+      {children}
+    </>
+  );
+}
