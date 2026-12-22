@@ -3,8 +3,8 @@ import { locale, t, td } from '../i18n';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ALLERGENS } from '../data/foods';
-import { DIETS, options, shoppingList, slotsFor, swapKey, type WeekMenu } from '../lib/meals';
-import { GOALS, SLOTS, TIPS } from '../lib/nutrition';
+import { DIETS, isBlocked, options, shoppingList, slotsFor, swapKey, type WeekMenu } from '../lib/meals';
+import { GOALS, SLOTS, TIP_FOODS, TIPS } from '../lib/nutrition';
 import { SHOW_CUSTOM } from '../lib/plus';
 import { dayKeyOf, dayName, DAYS } from '../lib/program';
 import type { DayKey, FoodPrefs, MealSlot } from '../lib/types';
@@ -125,7 +125,7 @@ export function Nutrition() {
           <h2>{t('Goed om te weten')}</h2>
           <ul className="tips">
             {food.avoid.length > 0 && <li>{t('Lees bij een allergie altijd het etiket. De app kent niet elk merk en geen sporen.')}</li>}
-            {TIPS.map((tip) => <li key={tip}>{td(tip)}</li>)}
+            {TIPS.filter((tip) => !TIP_FOODS[tip]?.some((id) => isBlocked(id, food))).map((tip) => <li key={tip}>{td(tip)}</li>)}
           </ul>
         </>
       ) : (

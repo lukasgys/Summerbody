@@ -1,3 +1,4 @@
+import type { FoodId } from '../data/foods';
 import type { Activity, Gender, Goal, MealSlot, Profile } from './types';
 import { localize, t, type Key } from '../i18n';
 
@@ -64,6 +65,10 @@ export function dailyTarget(profile: Profile): Target {
   return { kcal: Math.round(kcal), protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat), note };
 }
 
+/** Een tip die eten noemt, verdwijnt als iemand dat niet eet. */
+export const TIP_FOODS: Partial<Record<Key, FoodId[]>> = {
+  'Kies volkoren granen, havermout, quinoa of zoete aardappel als basis.': ['havermout', 'quinoa', 'zoeteAardappel'],
+};
 export const TIPS: Key[] = [
   'Heb je nog honger? Eet dan gerust meer. De porties zijn een richtlijn.',
   'Drink ongeveer 1,5 tot 2 liter water per dag, en meer als je traint of als het warm is.',

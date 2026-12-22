@@ -1,6 +1,7 @@
 import { AISLES, foods, type FoodId } from '../data/foods';
 import { localize } from '../i18n';
 import { describeFood, dishText } from './foodText';
+import { RELATED } from '../data/related';
 import { recipes, type Course, type Ingredient, type Recipe } from '../data/recipes';
 import { DAYS } from './program';
 import type { Avoid, CustomPlan, DayKey, Diet, FoodPrefs, MealSlot } from './types';
@@ -33,7 +34,7 @@ export function isBlocked(id: FoodId, prefs: Pick<FoodPrefs, 'diet' | 'avoid' | 
   const food = foods[id];
   const diet = DIET_BLOCKS[prefs.diet];
   return (
-    prefs.dislikes.includes(id) ||
+    prefs.dislikes.some((d) => d === id || RELATED[d]?.includes(id)) ||
     diet.kinds.includes(food.kind) ||
     (prefs.avoid.includes('lactose') && Boolean(food.lactose)) ||
     food.allergens.some((a) => prefs.avoid.includes(a) || diet.allergens.includes(a))
@@ -66,6 +67,7 @@ export interface Dish {
 
 /** Past een recept aan iemands voorkeuren aan, of geeft niets als dat niet lukt. */
 export function adapt(recipe: Recipe, prefs: FoodPrefs): Dish | undefined {
+  if (recipe.about?.some((id) => prefs.dislikes.includes(id))) return undefined;
   const used = new Set(recipe.ingredients.filter((i) => !isBlocked(i.food, prefs)).map((i) => i.food));
   const names = new Map<string, FoodId>();
   const ingredients: Ingredient[] = [];

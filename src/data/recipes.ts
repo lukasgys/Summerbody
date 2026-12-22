@@ -18,6 +18,8 @@ export interface Recipe {
   minutes: number;
   ingredients: Ingredient[];
   steps: string[];
+  /** Hier draait het gerecht om. Wie dit niet lust, krijgt ook geen versie met een vervanger. */
+  about?: FoodId[];
 }
 
 /** 'kip 130, broccoli 150?' Een vraagteken betekent: mag weg. */
@@ -36,7 +38,7 @@ export const recipes: Recipe[] = [
   r('yoghurtkom', 'ontbijt', '{yoghurt} met {bessen} en {granola}', 5, 'yoghurt 250, bessen 100, granola 45, pompoenpitten 10?',
     'Schep {yoghurt} in een kom.', 'Verdeel {bessen} en {granola} erover.'),
   r('boterham-ei', 'ontbijt', '{brood} met {ei} en {tomaat}', 10, 'brood 70, ei 110, tomaat 80, olijfolie 5?',
-    'Bak {ei} gaar, of kook 8 minuten.', 'Beleg {brood} en leg {tomaat} erbij.'),
+    'Bak {ei} gaar[ei:, of kook 8 minuten].', 'Beleg {brood} en leg {tomaat} erbij.'),
   r('boterham-pindakaas', 'ontbijt', '{brood} met {pindakaas} en {banaan}', 5, 'brood 70, pindakaas 25, banaan 120',
     'Besmeer {brood} met {pindakaas}.', 'Snijd {banaan} in plakjes en leg die erop.'),
   r('overnight', 'ontbijt', '{havermout} uit de koelkast met {appel}', 5, 'havermout 50, yoghurt 150, melk 100, appel 140, amandelen 10?',
@@ -73,8 +75,8 @@ export const recipes: Recipe[] = [
     'Kook {aardappel} 20 minuten en {boontjes} 8 minuten.', 'Bak {zalm} op middelhoog vuur gaar.'),
   r('bolognese', 'diner', '{pasta} met {rund} en {tomatenblokjes}', 30, 'pasta 75, rund 100, tomatenblokjes 200, wortel 60, ui 40?, olijfolie 5',
     'Bak {rund} met {wortel} aan in de olie.', 'Voeg {tomatenblokjes} toe en laat 15 minuten pruttelen.', 'Kook {pasta} gaar en meng.'),
-  r('curry', 'diner', 'Curry met {kikkererwten} en {spinazie}', 25, 'kikkererwten 150, kokosmelk 120, spinazie 100, rijst 65, ui 40?, kerrie 4?, olijfolie 5',
-    'Kook {rijst} gaar.', 'Fruit de kruiden kort in de olie en voeg {kikkererwten} en {kokosmelk} toe.', 'Laat 10 minuten koken en roer {spinazie} erdoor.'),
+  { ...r('curry', 'diner', 'Curry met {kikkererwten} en {spinazie}', 25, 'kikkererwten 150, kokosmelk 120, spinazie 100, rijst 65, ui 40?, kerrie 4?, olijfolie 5',
+    'Kook {rijst} gaar.', 'Fruit de kruiden kort in de olie en voeg {kikkererwten} en {kokosmelk} toe.', 'Laat 10 minuten koken en roer {spinazie} erdoor.'), about: ['kerrie'] },
   r('chili', 'diner', 'Chili met {kidneybonen} en {rund}', 35, 'kidneybonen 120, rund 80, tomatenblokjes 200, paprika 75, rijst 55, komijn 2?, olijfolie 5',
     'Bak {rund} en {paprika} aan.', 'Voeg {kidneybonen} en {tomatenblokjes} toe en laat 20 minuten pruttelen.', 'Kook {rijst} gaar.'),
   r('kabeljauw', 'diner', '{kabeljauw} uit de oven met {courgette}', 35, 'kabeljauw 150, aardappel 280, courgette 200, tomaat 100, olijfolie 12, citroen 10?',
@@ -99,7 +101,7 @@ export const recipes: Recipe[] = [
   r('kwark-banaan', 'tussendoor', '{kwark} met {banaan}', 3, 'kwark 150, banaan 120'),
   r('wafel-huttenkase', 'tussendoor', '{maiswafel} met {huttenkase}', 3, 'maiswafel 16, huttenkase 70, tomaat 50?'),
   r('mandarijn-amandel', 'tussendoor', '{mandarijn} en {amandelen}', 1, 'mandarijn 140, amandelen 15'),
-  r('ei-komkommer', 'tussendoor', '{ei} met {komkommer}', 10, 'ei 55, komkommer 100, rijstwafel 9', 'Maak {ei} klaar. Een ei is hard na 8 minuten koken.'),
+  r('ei-komkommer', 'tussendoor', '{ei} met {komkommer}', 10, 'ei 55, komkommer 100, rijstwafel 9', 'Maak {ei} klaar.[ei: Een ei is hard na 8 minuten koken.]'),
   r('peer-pitten', 'tussendoor', '{peer} met {pompoenpitten}', 1, 'peer 150, pompoenpitten 15'),
   r('boterhammetje', 'tussendoor', '{brood} met {banaan}', 3, 'brood 35, banaan 120'),
 ];

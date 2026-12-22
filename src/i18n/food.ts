@@ -113,8 +113,8 @@ export const recipeTexts: Record<string, { en: Text; fr: Text }> = {
     fr: ['{yoghurt}, {bessen} et {granola}', 'Verse {yoghurt} dans un bol.', 'Ajoute {bessen} et {granola} par-dessus.'],
   },
   'boterham-ei': {
-    en: ['{brood} with {ei} and {tomaat}', 'Fry the {ei} until done, or boil for 8 minutes.', 'Top the {brood} and serve the {tomaat} on the side.'],
-    fr: ['{brood}, {ei} et {tomaat}', 'Fais cuire {ei} à la poêle, ou 8 minutes à l’eau.', 'Garnis {brood} et sers avec {tomaat}.'],
+    en: ['{brood} with {ei} and {tomaat}', 'Fry the {ei} until done[ei:, or boil for 8 minutes].', 'Top the {brood} and serve the {tomaat} on the side.'],
+    fr: ['{brood}, {ei} et {tomaat}', 'Fais cuire {ei} à la poêle[ei:, ou 8 minutes à l’eau].', 'Garnis {brood} et sers avec {tomaat}.'],
   },
   'boterham-pindakaas': {
     en: ['{brood} with {pindakaas} and {banaan}', 'Spread the {pindakaas} on the {brood}.', 'Slice the {banaan} and place on top.'],
@@ -227,7 +227,7 @@ export const recipeTexts: Record<string, { en: Text; fr: Text }> = {
   'kwark-banaan': { en: ['{kwark} with {banaan}'], fr: ['{kwark} et {banaan}'] },
   'wafel-huttenkase': { en: ['{maiswafel} with {huttenkase}'], fr: ['{maiswafel} et {huttenkase}'] },
   'mandarijn-amandel': { en: ['{mandarijn} and {amandelen}'], fr: ['{mandarijn} et {amandelen}'] },
-  'ei-komkommer': { en: ['{ei} with {komkommer}', 'Prepare the {ei}. An egg is hard-boiled after 8 minutes.'], fr: ['{ei} et {komkommer}', 'Prépare {ei}. Un œuf est dur après 8 minutes de cuisson.'] },
+  'ei-komkommer': { en: ['{ei} with {komkommer}', 'Prepare the {ei}.[ei: An egg is hard-boiled after 8 minutes.]'], fr: ['{ei} et {komkommer}', 'Prépare {ei}.[ei: Un œuf est dur après 8 minutes de cuisson.]'] },
   'peer-pitten': { en: ['{peer} with {pompoenpitten}'], fr: ['{peer} et {pompoenpitten}'] },
   boterhammetje: { en: ['{brood} with {banaan}'], fr: ['{brood} et {banaan}'] },
 };

@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { AllergyNotice, FoodFields, FoodPicker } from '../components/FoodFields';
 import { Choice, Range } from '../components/fields';
 import { isCancel, ANDROID } from '../lib/native';
-import { adapt, plate, portionFactor, weekMenu } from '../lib/meals';
+import { adapt, isBlocked, plate, portionFactor, weekMenu } from '../lib/meals';
 import { recipes } from '../data/recipes';
 import { dailyTarget, SLOTS } from '../lib/nutrition';
 import { mondayOf, toDateKey } from '../lib/program';
@@ -115,7 +115,7 @@ export function CustomPlanPage() {
       <p role="status" className="status">{message}</p>
 
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (plus) save(); }}>
-        <FoodPicker label={t('Wat eet je graag?')} hint={t('Kies een paar ingrediënten. Die komen vaker terug.')} value={plan.favorites} onChange={(favorites) => set({ favorites })} />
+        <FoodPicker label={t('Wat eet je graag?')} hint={t('Kies een paar ingrediënten. Die komen vaker terug.')} eats={state.food} value={plan.favorites.filter((f) => !isBlocked(f, state.food))} onChange={(favorites) => set({ favorites })} />
         <Choice
           legend={t('Hoeveel tijd heb je om te koken?')} value={String(plan.maxMinutes) as '15' | '30' | '60'}
           options={[

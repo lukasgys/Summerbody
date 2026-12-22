@@ -55,7 +55,7 @@ const FOOD = {
   brood: f('volkorenbrood', 240, 10, 41, 3, { short: 'brood', allergens: ['gluten', 'soja'], swaps: ['broodGv', 'maiswafel'], piece: [35, 'snee volkorenbrood', 'sneden volkorenbrood'] }),
   broodGv: f('glutenvrij brood', 245, 5, 45, 5, { short: 'brood', allergens: ['ei', 'soja', 'lupine'], swaps: ['maiswafel', 'rijstwafel'], piece: [35, 'snee glutenvrij brood', 'sneden glutenvrij brood'] }),
   wrap: f('volkoren wrap', 300, 9, 49, 7, { short: 'wrap', allergens: ['gluten'], swaps: ['wrapMais'], piece: [62, 'volkoren wrap', 'volkoren wraps'] }),
-  wrapMais: f('maiswrap', 280, 6, 52, 4, { short: 'wrap', swaps: ['rijstwafel'], piece: [62, 'maiswrap', 'maiswraps'] }),
+  wrapMais: f('maiswrap', 280, 6, 52, 4, { short: 'wrap', piece: [62, 'maiswrap', 'maiswraps'] }),
   rijstwafel: f('rijstwafel', 385, 8, 81, 3, { swaps: ['maiswafel'], piece: [9, 'rijstwafel', 'rijstwafels'] }),
   maiswafel: f('maiswafel', 380, 8, 81, 2, { swaps: ['rijstwafel'], piece: [8, 'maiswafel', 'maiswafels'] }),
   pasta: f('volkoren pasta', 350, 13, 64, 2.5, { short: 'pasta', allergens: ['gluten'], swaps: ['pastaGv', 'rijst'] }),

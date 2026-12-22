@@ -50,7 +50,7 @@ Bij elke push naar `main` test, bouwt en publiceert GitHub Actions de app. Daarv
 
 ## Eten en allergieën
 
-Elk gerecht bestaat uit ingrediënten met hun allergenen en voedingswaarde (`src/data/foods.ts`). Past een ingrediënt niet, dan zoekt de app een vervanger en rekent ze de porties opnieuw uit. Lukt dat niet, dan valt het gerecht weg. Een test loopt 3000 willekeurige combinaties na en controleert dat er nooit iets in het menu staat wat iemand niet mag.
+Elk gerecht bestaat uit ingrediënten met hun allergenen en voedingswaarde (`src/data/foods.ts`). Past een ingrediënt niet, dan zoekt de app een vervanger en rekent ze de porties opnieuw uit. Lukt dat niet, dan valt het gerecht weg. Wie iets niet lust, krijgt ook geen verwante producten (`src/data/related.ts`): geen kikkererwten betekent ook geen hummus. Je kunt ook een hele soort kiezen, zoals alle vis. Een test loopt 3000 willekeurige combinaties na en controleert dat er nooit iets in het menu staat wat iemand niet mag.
 
 De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen sporen, dus het etiket gaat altijd voor.
 

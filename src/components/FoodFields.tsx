@@ -2,8 +2,9 @@ import { Search, X } from 'lucide-react';
 import { localize, t } from '../i18n';
 import { useId, useState } from 'react';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
-import { DIETS } from '../lib/meals';
-import { foodName, foodShort } from '../lib/foodText';
+import { ALIASES, GROUPS } from '../data/related';
+import { DIETS, isBlocked } from '../lib/meals';
+import { foodForms, foodName, foodShort } from '../lib/foodText';
 import type { Avoid, FoodPrefs } from '../lib/types';
 import { Choice } from './fields';
 
@@ -32,21 +33,48 @@ export function Chips<T extends string>({ legend, hint, options, value, onChange
 
 const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
-/** Zoekt in de ingrediënten die echt in de recepten kunnen zitten. */
-export function FoodPicker({ label, hint, value, onChange }: { label: string; hint: string; value: FoodId[]; onChange: (ids: FoodId[]) => void }) {
+/** Zoekt op het hele woord, en pas als dat niets geeft zonder meervoud: 'wortels' vindt wortel. */
+function search<T>(list: T[], text: (item: T) => string, word: string): T[] {
+  const find = (part: string) => list.filter((item) => plain(text(item)).includes(part));
+  const exact = find(word);
+  const short = word.replace(/'?s$|en$|n$/, '');
+  return exact.length || short.length < 3 ? exact : find(short);
+}
+
+/** Zoekt in de ingrediënten die echt in de recepten kunnen zitten. `groups` biedt ook hele soorten aan, `eats` verbergt wat iemand niet eet. */
+export function FoodPicker({ label, hint, value, onChange, groups = false, eats }: {
+  label: string; hint: string; value: FoodId[]; onChange: (ids: FoodId[]) => void; groups?: boolean; eats?: FoodPrefs;
+}) {
   const [query, setQuery] = useState('');
   const id = useId();
-  const search = plain(query.trim());
-  const found = search
-    ? (Object.keys(foods) as FoodId[]).filter((f) => !value.includes(f) && plain(`${foodName(f)} ${foodShort(f)}`).includes(search)).slice(0, 8)
-    : [];
+  const word = plain(query.trim());
+  const foundGroups = groups && word ? search(GROUPS, (g) => g.name, word) : [];
+  const direct = word ? search(Object.keys(foods) as FoodId[], (f) => `${foodName(f)} ${foodShort(f)} ${foodForms(f)} ${ALIASES[f] ?? ''}`, word) : [];
+  // 'vis' toont ook de vissoorten zelf.
+  const all = [...new Set([...direct, ...foundGroups.flatMap((g) => g.foods)])];
+  const offered = foundGroups.filter((g) => !g.foods.every((f) => value.includes(f)));
+  const found = all.filter((f) => !value.includes(f) && !(eats && isBlocked(f, eats))).slice(0, 8);
+  // Een volledig gekozen soort staat er als één knop.
+  const whole = groups ? GROUPS.filter((g) => g.foods.every((f) => value.includes(f))) : [];
+  const loose = value.filter((f) => !whole.some((g) => g.foods.includes(f)));
+  const pick = (ids: FoodId[]) => { onChange([...new Set([...value, ...ids])]); setQuery(''); };
+  const drop = (ids: FoodId[]) => {
+    const kept = new Set(whole.filter((g) => g.foods !== ids).flatMap((g) => g.foods));
+    onChange(value.filter((v) => !ids.includes(v) || kept.has(v)));
+  };
+  const nothing = !all.length ? t('Niet gevonden. Dan zit het ook niet in onze recepten.')
+    : all.every((f) => value.includes(f)) ? t('Dat staat al in je lijst.')
+      : t('Dit eet je niet volgens je voorkeuren.');
   return (
     <div className="picker">
       <label htmlFor={id}>{label}</label>
       <p className="muted" id={`${id}-hint`}>{hint}</p>
       {value.length > 0 && (
         <ul className="picked">
-          {value.map((f) => (
+          {whole.map((g) => (
+            <li key={g.key}><button type="button" onClick={() => drop(g.foods)} aria-label={t('Verwijder {name}', { name: g.name })}>{g.name}<X aria-hidden="true" /></button></li>
+          ))}
+          {loose.map((f) => (
             <li key={f}>
               <button type="button" onClick={() => onChange(value.filter((v) => v !== f))} aria-label={t('Verwijder {name}', { name: foodName(f) })}>{foodName(f)}<X aria-hidden="true" /></button>
             </li>
@@ -61,18 +89,17 @@ export function FoodPicker({ label, hint, value, onChange }: { label: string; hi
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            if (found[0]) {
-              onChange([...value, found[0]]);
-              setQuery('');
-            }
+            if (offered[0]) pick(offered[0].foods);
+            else if (found[0]) pick([found[0]]);
           }}
         />
       </div>
       <div aria-live="polite">
-        {search && !found.length && <p className="muted">{t('Niet gevonden. Dan zit het ook niet in onze recepten.')}</p>}
-        {found.length > 0 && (
+        {word && !found.length && !offered.length && <p className="muted">{nothing}</p>}
+        {found.length + offered.length > 0 && (
           <ul className="results">
-            {found.map((f) => <li key={f}><button type="button" onClick={() => { onChange([...value, f]); setQuery(''); }}>{foodName(f)}</button></li>)}
+            {offered.map((g) => <li key={g.key}><button type="button" onClick={() => pick(g.foods)}><strong>{g.name}</strong></button></li>)}
+            {found.map((f) => <li key={f}><button type="button" onClick={() => pick([f])}>{foodName(f)}</button></li>)}
           </ul>
         )}
       </div>
@@ -95,8 +122,8 @@ export function FoodFields({ value, onChange }: { value: FoodPrefs; onChange: (f
       />
       {value.avoid.length > 0 && <AllergyNotice />}
       <FoodPicker
-        label={t('Wat lust je niet?')} hint={t('Of ben je allergisch voor iets anders, zoals appel of banaan? Zet het hier ook bij.')}
-        value={value.dislikes} onChange={(dislikes) => set({ dislikes })}
+        label={t('Wat lust je niet?')} hint={t('Kies een ingrediënt of een hele soort, zoals vis. Ben je allergisch voor iets anders, zoals appel? Zet het hier ook bij.')}
+        value={value.dislikes} onChange={(dislikes) => set({ dislikes })} groups
       />
       <Choice
         legend={t('Hoe vaak eet je per dag?')}

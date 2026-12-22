@@ -17,12 +17,20 @@ export function foodShort(id: FoodId): string {
   return lang === 'nl' ? foods[id].short : foodNames[id][lang][1].replace(ARTICLE, '');
 }
 
+/** Eén en meer stuks, om op te zoeken: 'ei eieren'. */
+export function foodForms(id: FoodId): string {
+  const lang = getLang();
+  return (lang === 'nl' ? foods[id].piece?.slice(1) : foodNames[id][lang].slice(2))?.join(' ') ?? '';
+}
+
 /** Vult de ingrediënten, of hun vervangers, in de naam en de bereiding van een gerecht in. */
 export function dishText(recipe: Pick<Recipe, 'id' | 'name' | 'steps'>, used: Map<string, FoodId>): { name: string; steps: string[] } {
   const lang = getLang();
   const [name, ...steps] = lang === 'nl' ? [recipe.name, ...recipe.steps] : recipeTexts[recipe.id][lang];
   const fill = (text: string, article: boolean) => {
-    const filled = text.replace(/\{(\w+)\}/g, (_, key) => {
+    // [ei: zin] staat er alleen als het ingrediënt niet vervangen is.
+    const kept = text.replace(/\[(\w+):([^\]]*)\]/g, (_, key, part) => (used.get(key) === key ? part : ''));
+    const filled = kept.replace(/\{(\w+)\}/g, (_, key) => {
       const id = used.get(key);
       if (!id) return '';
       return article && lang === 'fr' ? foodNames[id].fr[1] : foodShort(id);
