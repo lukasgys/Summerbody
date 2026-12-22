@@ -15,7 +15,11 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 
 - Zeven workouts die per fase zwaarder worden: eerst techniek, dan extra sets, dan kortere rust
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
-- Een voedingsplan met porties op maat van je profiel, plus een boodschappenlijst per dag of week
+- Bij elke oefening een lichtere versie, en een stand zonder springen
+- Een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
+- Porties op maat, 3 tot 5 eetmomenten en calorieën alleen als je ze wilt zien
+- Een eigen voedingsschema met je favorieten, je kooktijd en boodschappen tot 6 personen
+- Een boodschappenlijst per afdeling van de winkel
 - Voortgang: elke geplande training, je reeks en je metingen in een grafiek
 - Lichte en donkere weergave, back-up en herstel
 - Installeerbaar en bruikbaar zonder internet
@@ -32,9 +36,20 @@ npm run dev            ontwikkelen
 npm test               tests
 npm run build          controle van de types en build
 npm run build:single   één los bestand: summerbody.html
+npm run build:android  bestanden voor de Android-app in android/
 ```
 
 Bij elke push naar `main` test, bouwt en publiceert GitHub Actions de app. Daarvoor staat bij *Settings > Pages* de bron op *GitHub Actions*.
+
+## Eten en allergieën
+
+Elk gerecht bestaat uit ingrediënten met hun allergenen en voedingswaarde (`src/data/foods.ts`). Past een ingrediënt niet, dan zoekt de app een vervanger en rekent ze de porties opnieuw uit. Lukt dat niet, dan valt het gerecht weg. Een test loopt 3000 willekeurige combinaties na en controleert dat er nooit iets in het menu staat wat iemand niet mag.
+
+De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen sporen, dus het etiket gaat altijd voor.
+
+## Android
+
+De app is ingepakt met Capacitor. Hoe je hem bouwt, ondertekent en in Google Play zet, staat in [docs/play-store.md](docs/play-store.md).
 
 ## Wat er veranderde in versie 2
 

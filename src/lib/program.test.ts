@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menus } from '../data/meals';
-import { bmi, dailyTarget, menuTotal, portionFactor, scaleItem, shoppingList } from './nutrition';
+import { bmi, dailyTarget } from './nutrition';
 import { currentWeek, daysLeft, exercisesFor, isFinished, nextSession, phases, streak, toDateKey, weekNumber } from './program';
 import type { Completion, Plan, Profile } from './types';
 
@@ -65,11 +64,11 @@ describe('reeks', () => {
 
 describe('voeding', () => {
   const profile: Profile = { weight: 80, height: 180, age: 30, gender: 'male', goal: 'cut', activity: 'moderate' };
-  it('rekent met Mifflin-St Jeor en 500 kcal tekort', () => {
-    expect(dailyTarget(profile).kcal).toBe(Math.round(1780 * 1.55 - 500));
+  it('rekent met Mifflin-St Jeor en een klein tekort', () => {
+    expect(dailyTarget(profile).kcal).toBe(Math.round(1780 * 1.55 - 300));
   });
   it('gaat nooit onder het rustverbruik', () => {
-    expect(dailyTarget({ ...profile, activity: 'sedentary' }).kcal).toBe(1780);
+    expect(dailyTarget({ ...profile, gender: 'female', weight: 55, height: 165, activity: 'sedentary' }).kcal).toBe(1270);
   });
   it('geeft geen tekort aan minderjarigen of bij een laag gewicht', () => {
     const teen = dailyTarget({ ...profile, age: 16 });
@@ -78,15 +77,5 @@ describe('voeding', () => {
     const thin = { ...profile, weight: 55 };
     expect(bmi(thin)).toBeLessThan(18.5);
     expect(dailyTarget(thin).note).toBeDefined();
-  });
-  it('schaalt porties naar het doel', () => {
-    expect(portionFactor(menus.monday, menuTotal(menus.monday))).toBe(1);
-    expect(scaleItem('80g havermout', 1.25)).toBe('100 g havermout');
-    expect(scaleItem('1 banaan', 1.25)).toBe('1 banaan');
-  });
-  it('telt gelijke ingrediënten op in de boodschappenlijst', () => {
-    const list = shoppingList(['monday'], menuTotal(menus.monday));
-    expect(list).toContain('Kipfilet, 300 g');
-    expect(list).toContain('1 banaan (2 keer)');
   });
 });

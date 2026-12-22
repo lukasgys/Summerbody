@@ -1,5 +1,6 @@
 import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { Layout } from './components/Layout';
+import { CustomPlanPage, FoodPreferences } from './pages/FoodPages';
 import { NotFound, Privacy, Terms } from './pages/Info';
 import { Nutrition } from './pages/Nutrition';
 import { Progress } from './pages/Progress';
@@ -8,6 +9,7 @@ import { Setup } from './pages/Setup';
 import { Today } from './pages/Today';
 import { WorkoutPage } from './pages/Workout';
 import { Workouts } from './pages/Workouts';
+import { SHOW_CUSTOM } from './lib/plus';
 import { StoreProvider } from './store';
 
 function Crash() {
@@ -31,6 +33,8 @@ const routes = [
       { path: '/workout/:day', element: <WorkoutPage /> },
       { path: '/workout/:week/:day', element: <WorkoutPage /> },
       { path: '/nutrition', element: <Nutrition /> },
+      { path: '/eetvoorkeuren', element: <FoodPreferences /> },
+      ...(SHOW_CUSTOM ? [{ path: '/eigen-schema', element: <CustomPlanPage /> }] : []),
       { path: '/progress', element: <Progress /> },
       { path: '/settings', element: <Settings /> },
       { path: '/privacy', element: <Privacy /> },

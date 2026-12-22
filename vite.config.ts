@@ -1,22 +1,24 @@
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ mode }) => {
   // "single" maakt één los HTML-bestand; zie scripts/single-file.mjs.
   const single = mode === 'single';
-  const base = single ? './' : '/Summerbody/';
+  // "android" bouwt de bestanden voor in de app; zie capacitor.config.ts.
+  const android = mode === 'android';
+  const base = single ? './' : android ? '/' : '/Summerbody/';
 
   return {
     base,
     build: single
       ? { outDir: 'dist-single', assetsInlineLimit: 10_000_000, cssCodeSplit: false, copyPublicDir: false }
-      : { outDir: 'dist' },
+      : { outDir: android ? 'dist-android' : 'dist' },
     plugins: [
       react(),
       VitePWA({
-        disable: single,
+        disable: single || android,
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
         workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], navigateFallback: `${base}index.html` },
@@ -39,10 +41,16 @@ export default defineConfig(({ mode }) => {
       }),
       {
         // GitHub Pages kent geen routes: 404.html laat de app elke link zelf openen.
+        // Google Play wil dat de privacypagina echt bestaat, dus die krijgt een eigen bestand.
         name: 'spa-fallback',
         apply: 'build',
         closeBundle() {
-          if (!single) copyFileSync('dist/index.html', 'dist/404.html');
+          if (single || android) return;
+          copyFileSync('dist/index.html', 'dist/404.html');
+          for (const page of ['privacy', 'terms']) {
+            mkdirSync(`dist/${page}`, { recursive: true });
+            copyFileSync('dist/index.html', `dist/${page}/index.html`);
+          }
         },
       },
     ],
