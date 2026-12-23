@@ -14,7 +14,7 @@ android {
         applicationId "com.lukasgys.summerbody"
         minSdkVersion rootProject.ext.minSdkVersion
         // Loopt vanzelf op bij elke bouw op GitHub, zodat een nieuwe versie altijd hoger is.
-        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionCode(1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "5.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
