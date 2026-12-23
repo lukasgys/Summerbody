@@ -75,9 +75,11 @@ describe('niveau', () => {
     expect(levelOf(state(['2026-03-02', 'hard', MIN_LEVEL]), 'monday')).toBe(MIN_LEVEL);
   });
   it('rekent herhalingen en seconden om', () => {
-    expect(scaleReps('12-15 herhalingen', -3)).toBe('8-9 herhalingen');
+    expect(scaleReps('12-14 herhalingen', -3)).toBe('8-10 herhalingen');
+    expect(scaleReps('14-20 herhalingen', -1)).toBe('12-18 herhalingen');
+    expect(scaleReps('12 per been', -1)).toBe('10 per been');
     expect(scaleReps('45-60 sec vasthouden', 1)).toBe('50-70 sec vasthouden');
-    expect(scaleReps('40 (20 per been)', 1)).toBe('46 (23 per been)');
+    expect(scaleReps('40 (20 per been)', 1)).toBe('44 (22 per been)');
     expect(scaleReps('20-30 min', 4)).toBe('20-30 min');
   });
   it('gaat bij elke stap omhoog en blijft op elk niveau vertaald', () => {
@@ -93,6 +95,23 @@ describe('niveau', () => {
           expect(td(reps)).not.toMatch(/herhal|been|kant|richting|vasthouden/);
           expect(td(reps).match(/\d+/g)).toEqual(reps.match(/\d+/g));
         }
+      }
+    }
+  });
+  it('geeft op elk niveau even aantallen, en elke stap verandert iets', () => {
+    for (const { title, exercises } of Object.values(workouts)) {
+      const counted = exercises.filter((e) => !/min/.test(e.reps));
+      let before = '';
+      for (let level = MIN_LEVEL; level <= MAX_LEVEL; level++) {
+        const all = counted.map((e) => scaleReps(e.reps, level));
+        for (const reps of all.filter((r) => !/sec/.test(r))) {
+          const [low, high] = reps.match(/\d+/g)!.map(Number);
+          expect(low % 2, `${title} ${level}: ${reps}`).toBe(0);
+          if (high) expect(high % 2, `${title} ${level}: ${reps}`).toBe(0);
+          if (/^\d+-/.test(reps)) expect(high).toBeGreaterThan(low);
+        }
+        if (all.length) expect(all.join(), `${title} ${level}`).not.toBe(before);
+        before = all.join();
       }
     }
   });

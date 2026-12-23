@@ -79,14 +79,14 @@ export function Progress() {
   );
 }
 
-/** Per training de eerste oefening: het aantal van de eerste keer naast dat van de volgende keer. */
+/** Per training één oefening die veranderde: het aantal van de eerste keer naast dat van de volgende keer. */
 function Levels() {
   const { state } = useStore();
   const rows = DAYS.map((d) => d.key).filter((kind) => kind !== 'sunday').flatMap((kind) => {
     const first = state.completions.filter((c) => c.kind === kind).sort((a, b) => a.date.localeCompare(b.date))[0];
     if (!first) return [];
-    const [exercise] = workouts[kind].exercises;
-    return [{ kind, name: exercise.name, from: repsAt(exercise, kind, first.level ?? 0), now: repsAt(exercise, kind, levelOf(state, kind)) }];
+    const rows = workouts[kind].exercises.map((e) => ({ kind, name: e.name, from: repsAt(e, kind, first.level ?? 0), now: repsAt(e, kind, levelOf(state, kind)) }));
+    return [rows.find((r) => r.from !== r.now) ?? rows[0]];
   });
   return (
     <section aria-labelledby="niveau">

@@ -7,7 +7,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Push-Ups",
         sets: 4,
-        reps: "12-15 herhalingen",
+        reps: "12-14 herhalingen",
         rest: 60,
         tip: "Houd je core strak, ellebogen 45° naar buiten"
       },
@@ -42,7 +42,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Leg Raises",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Langzaam neerlaten, onderrug op de grond"
       }
@@ -54,7 +54,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Squats",
         sets: 4,
-        reps: "15-20 herhalingen",
+        reps: "14-20 herhalingen",
         rest: 60,
         tip: "Knieën achter tenen, billen naar achteren"
       },
@@ -68,7 +68,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Jump Squats",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Explosief springen, zacht landen"
       },
@@ -89,7 +89,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Calf Raises",
         sets: 3,
-        reps: "25 herhalingen",
+        reps: "24 herhalingen",
         rest: 45,
         tip: "Volledig op tenen, langzaam neerlaten"
       }
@@ -155,7 +155,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Superman Raises",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 45,
         tip: "Op buik, til armen en benen tegelijk op, span je onderrug aan"
       },
@@ -183,7 +183,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Prone Y-Raises",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Op buik, armen in Y-vorm omhoog, span je bovenrug aan"
       }
@@ -195,7 +195,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Push-Ups",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Gecontroleerd tempo"
       },
@@ -242,7 +242,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Push-Ups (Wide Grip)",
         sets: 4,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Brede grip voor extra nadruk op de borst"
       },
@@ -256,7 +256,7 @@ export const workouts: Record<DayKey, Workout> = {
       {
         name: "Tricep Dips",
         sets: 3,
-        reps: "15 herhalingen",
+        reps: "14 herhalingen",
         rest: 60,
         tip: "Ellebogen naar achter"
       },

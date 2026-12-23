@@ -9,13 +9,23 @@ export const MAX_LEVEL = 6;
 const STEP: Record<Feel, number> = { easy: 1, good: 0, hard: -2 };
 const clamp = (level: number) => Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level));
 
-/** Past het aantal herhalingen of seconden aan. Minuten, zoals bij wandelen, blijven gelijk. */
+/** Past het aantal herhalingen (altijd even) of seconden (per vijf) aan. Minuten, zoals bij wandelen, blijven gelijk. */
 export function scaleReps(reps: string, level: number): string {
   if (!level || /min/.test(reps)) return reps;
-  const step = /sec/.test(reps) ? 5 : 1;
-  const scale = (n: string) => Math.max(1, Math.round((Number(n) * (1 + level / 8)) / step)) * step;
+  const timed = /sec/.test(reps);
+  const step = timed ? 5 : 2;
+  const scale = (n: string) => {
+    const steps = (Number(n) * (1 + level / 8)) / step;
+    // Precies ertussenin: een lager niveau rondt naar beneden af, zodat het ook echt lichter wordt.
+    return Math.max(1, !timed && level < 0 ? Math.ceil(steps - 0.5) : Math.round(steps)) * step;
+  };
   const both = reps.match(/^\d+ \((\d+) (.+)\)$/);
   if (both) return `${scale(both[1]) * 2} (${scale(both[1])} ${both[2]})`;
+  const range = reps.match(/^(\d+)-(\d+) (.+)$/);
+  if (range) {
+    const low = scale(range[1]);
+    return `${low}-${Math.max(low + step, scale(range[2]))} ${range[3]}`;
+  }
   return reps.replace(/\d+/g, (n) => String(scale(n)));
 }
 

@@ -52,14 +52,14 @@ export const training: Record<string, [en: string, fr: string]> = {
   'Trage Mountain Climbers': ['Slow Mountain Climbers', 'Mountain climbers lents'],
 
   // Herhalingen
-  '12-15 herhalingen': ['12-15 reps', '12-15 répétitions'],
+  '12-14 herhalingen': ['12-14 reps', '12-14 répétitions'],
   '10-12 herhalingen': ['10-12 reps', '10-12 répétitions'],
   '8-10 herhalingen': ['8-10 reps', '8-10 répétitions'],
-  '15-20 herhalingen': ['15-20 reps', '15-20 répétitions'],
+  '14-20 herhalingen': ['14-20 reps', '14-20 répétitions'],
   '12 herhalingen': ['12 reps', '12 répétitions'],
-  '15 herhalingen': ['15 reps', '15 répétitions'],
+  '14 herhalingen': ['14 reps', '14 répétitions'],
   '20 herhalingen': ['20 reps', '20 répétitions'],
-  '25 herhalingen': ['25 reps', '25 répétitions'],
+  '24 herhalingen': ['24 reps', '24 répétitions'],
   '30 herhalingen': ['30 reps', '30 répétitions'],
   '45-60 sec vasthouden': ['45-60 sec hold', '45-60 s à tenir'],
   '30-45 sec vasthouden': ['30-45 sec hold', '30-45 s à tenir'],

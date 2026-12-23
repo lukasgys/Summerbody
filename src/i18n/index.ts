@@ -33,7 +33,7 @@ const data: Record<string, [string, string]> = { ...ui, ...training };
 const shape = (text: string) => text.replace(/\d+/g, '#');
 const REPS = new Map(Object.entries(training).filter(([nl]) => /^\d/.test(nl)).map(([nl, others]) => [shape(nl), others.map(shape)]));
 
-/** Vertaalt een aantal dat aan iemands niveau is aangepast, zoals "9 herhalingen". */
+/** Vertaalt een aantal dat aan iemands niveau is aangepast, zoals "8 herhalingen". */
 function reps(text: string): string | undefined {
   const others = REPS.get(shape(text));
   if (!others) return undefined;
