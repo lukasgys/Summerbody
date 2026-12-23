@@ -146,6 +146,8 @@ main:focus, h2:focus { outline: none; }
 .gemist .mark { border: 2px dashed var(--soft); }
 .rust .mark::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--line); }
 .water { display: flex; align-items: center; gap: 0.75rem; }
+.water-done { display: flex; gap: 0.7rem; align-items: flex-start; margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 0.5rem; background: var(--tint); }
+.water-done svg { flex: none; width: 1.4rem; height: 1.4rem; color: var(--good); }
 .glasses { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.35rem; }
 .glasses i { height: 2.5rem; border: 2px solid var(--sea); border-top-width: 0; border-radius: 0 0 0.45rem 0.45rem; background: linear-gradient(var(--sea), var(--sea)) bottom / 100% 0 no-repeat; transition: background-size 0.25s; }
 .glasses i.full { background-size: 100% 82%; }

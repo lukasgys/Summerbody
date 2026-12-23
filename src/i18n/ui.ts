@@ -131,6 +131,8 @@ export const ui = {
   'Alle workouts': ['All workouts', 'Toutes les séances'],
   Water: ['Water', 'Eau'],
   '{n} van {total} glazen': ['{n} of {total} glasses', '{n} verres sur {total}'],
+  'Goed zo!': ['Well done!', 'Bravo !'],
+  'Je hebt vandaag genoeg gedronken. Heb je nog dorst, drink dan gerust verder.': ['You have had enough water today. Still thirsty? Feel free to drink more.', 'Tu as assez bu aujourd’hui. Si tu as encore soif, continue à boire.'],
   'Eén glas minder': ['One glass less', 'Un verre de moins'],
   'Eén glas meer': ['One glass more', 'Un verre de plus'],
   'Eten vandaag': ['Food today', 'Repas du jour'],

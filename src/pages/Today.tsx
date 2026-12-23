@@ -6,7 +6,7 @@ import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { SunHero } from '../components/SunHero';
 import { MoveWorkout } from '../components/MoveWorkout';
 import { workouts } from '../data/workouts';
-import { SLOTS } from '../lib/nutrition';
+import { SLOTS, WATER_GOAL } from '../lib/nutrition';
 import { levelOf, trainingOf } from '../lib/level';
 import type { DayKey, Exercise, Kind } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
@@ -16,7 +16,6 @@ import {
 } from '../lib/program';
 import { useStore } from '../store';
 
-const WATER_GOAL = 8;
 
 export function Today() {
   const { state, today, todayKey, setWater, toggleMeal, update, moveWorkout } = useStore();
@@ -42,7 +41,8 @@ export function Today() {
   const eaten = (state.meals[todayKey] ?? []).filter((slot) => plates[slot]);
   const eatenKcal = eaten.reduce((sum, slot) => sum + plates[slot]!.kcal, 0);
   const slots = SLOTS.filter((s) => plates[s.key]);
-  const water = state.water[todayKey] ?? 0;
+  const water = Math.min(WATER_GOAL, state.water[todayKey] ?? 0);
+  const enough = water === WATER_GOAL;
 
   return (
     <>
@@ -121,14 +121,17 @@ export function Today() {
         <section aria-labelledby="water">
           <div className="section-head">
             <h2 id="water">{t('Water')}</h2>
-            <p aria-live="polite">{t('{n} van {total} glazen', { n: water, total: WATER_GOAL })}</p>
+            {!enough && <p aria-live="polite">{t('{n} van {total} glazen', { n: water, total: WATER_GOAL })}</p>}
           </div>
           <div className="water">
             <button className="icon-btn" aria-label={t('Eén glas minder')} disabled={water === 0} onClick={() => setWater(water - 1)}><Minus aria-hidden="true" /></button>
             <div className="glasses" aria-hidden="true">
               {Array.from({ length: WATER_GOAL }, (_, i) => <i key={i} className={i < water ? 'full' : ''} />)}
             </div>
-            <button className="icon-btn" aria-label={t('Eén glas meer')} onClick={() => setWater(water + 1)}><Plus aria-hidden="true" /></button>
+            <button className="icon-btn" aria-label={t('Eén glas meer')} disabled={enough} onClick={() => setWater(water + 1)}><Plus aria-hidden="true" /></button>
+          </div>
+          <div role="status">
+            {enough && <p className="water-done"><Check aria-hidden="true" /><span><strong>{t('Goed zo!')}</strong> {t('Je hebt vandaag genoeg gedronken. Heb je nog dorst, drink dan gerust verder.')}</span></p>}
           </div>
         </section>
 

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setLang, t } from './i18n';
 import { schedule, toDateKey, workoutId } from './lib/program';
+import { WATER_GOAL } from './lib/nutrition';
 import { trainingOf } from './lib/level';
 import { syncBars, syncReminders } from './lib/native';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
@@ -109,7 +110,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             sets: row ? { ...sets, [workoutId(week, to, kind)]: row } : sets,
           };
         }),
-      setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.max(0, glasses) } })),
+      setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.min(WATER_GOAL, Math.max(0, glasses)) } })),
       toggleMeal: (slot) =>
         setState((s) => {
           const eaten = s.meals[todayKey] ?? [];

@@ -65,6 +65,9 @@ export function dailyTarget(profile: Profile): Target {
   return { kcal: Math.round(kcal), protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat), note };
 }
 
+/** Glazen water per dag. Meer aanduiden kan niet. */
+export const WATER_GOAL = 8;
+
 /** Een tip die eten noemt, verdwijnt als iemand dat niet eet. */
 export const TIP_FOODS: Partial<Record<Key, FoodId[]>> = {
   'Kies volkoren granen, havermout, quinoa of zoete aardappel als basis.': ['havermout', 'quinoa', 'zoeteAardappel'],
