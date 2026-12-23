@@ -25,6 +25,8 @@ export interface Pose {
   toes?: number[];
   arrow?: [number, number, number, number];
   circles?: [number, number][];
+  /** De handen pakken iets vast. */
+  grip?: boolean;
   props?: Prop[];
 }
 
@@ -38,22 +40,23 @@ const plank = (patch: Partial<Pose> = {}): Pose => ({
   hip: [116, 103], shoulder: [150, 92], hands: [[150, 127]], feet: [[64, 119]], toes: [-75], ...patch,
 });
 const above = (patch: Partial<Pose>): Pose => ({
-  front: true, top: true, hip: [102, 62], shoulder: [138, 62], hands: [[146, 42, 0], [146, 82, 0]], feet: [[48, 57, 0], [48, 67, 0]], toes: [180, 180], ...patch,
+  front: true, top: true, hip: [102, 62], shoulder: [138, 62], hands: [[160, 45, 0], [160, 79, 0]], feet: [[48, 57, 0], [48, 67, 0]], toes: [180, 180], ...patch,
 });
 
 const squat: Pose = { hip: [76, 101], shoulder: [96, 71], hands: [[130, 74]], feet: [[94, 127]] };
 const lunge: Pose = { hip: [100, 100], shoulder: [100, 64], hands: [[106, 94]], feet: [[126, 127], [60, 120]], toes: [0, -65] };
 const crouch: Pose = { hip: [82, 106], shoulder: [115, 94], hands: [[124, 127]], feet: [[90, 127]] };
-const dog: Pose = { hip: [105, 71], shoulder: [130, 97], hands: [[148, 127]], feet: [[80, 119]], toes: [-40] };
+// Zelfde handen en voeten als in de plank, zodat alleen de heupen bewegen.
+const dog: Pose = { hip: [95, 78], shoulder: [122, 102], hands: [[150, 127]], feet: [[64, 119]], toes: [-40] };
 const reach = (x: number): Pose => stand(x, { hands: [[x + 8, 4]] });
 
 export const poses = {
   pushUp: plank(),
   pushDown: plank({ hip: [118, 116], shoulder: [154, 114], arrow: [186, 88, 186, 108] }),
   wideUp: { behind: true, hip: [100, 110], shoulder: [100, 100], hands: [[63, 127, -1], [137, 127, 1]], feet: [] },
-  wideDown: { behind: true, hip: [100, 130], shoulder: [100, 117], hands: [[63, 127, -1], [137, 127, 1]], feet: [], arrow: [100, 74, 100, 92] },
-  diamondUp: { behind: true, hip: [100, 110], shoulder: [100, 96], hands: [[96, 127, -1], [104, 127, 1]], feet: [] },
-  diamondDown: { behind: true, hip: [100, 130], shoulder: [100, 112], hands: [[96, 127, -1], [104, 127, 1]], feet: [], arrow: [100, 69, 100, 87] },
+  wideDown: { behind: true, hip: [100, 130], shoulder: [100, 114], hands: [[63, 127, -1], [137, 127, 1]], feet: [], arrow: [100, 74, 100, 92] },
+  diamondUp: { behind: true, hip: [100, 110], shoulder: [100, 94], hands: [[96, 127, -1], [104, 127, 1]], feet: [] },
+  diamondDown: { behind: true, hip: [100, 130], shoulder: [100, 106], hands: [[96, 127, -1], [104, 127, 1]], feet: [], arrow: [100, 69, 100, 87] },
   pikeUp: { hip: [104, 70], shoulder: [128, 97], hands: [[144, 127]], feet: [[86, 120]], toes: [-50] },
   pikeDown: { hip: [106, 76], shoulder: [130, 105], hands: [[144, 127]], feet: [[86, 120]], toes: [-50], arrow: [166, 88, 166, 110] },
   plankKnees: { hip: [118, 111], shoulder: [150, 106], hands: [[167, 127]], feet: [[70, 121]], toes: [-75] },
@@ -74,7 +77,7 @@ export const poses = {
   bulgarianDown: { hip: [98, 101], shoulder: [102, 65], hands: [[106, 95]], feet: [[122, 127], [58, 86]], toes: [0, 200], props: [{ type: 'chair', x: 32 }], arrow: [146, 62, 146, 86] },
   bridgeDown: { hip: [96, 122], shoulder: [60, 121], hands: [[94, 127]], feet: [[126, 127]] },
   bridgeUp: { hip: [93, 103], shoulder: [61, 120], head: [46, 121], hands: [[95, 127]], feet: [[126, 127]], arrow: [92, 84, 92, 62] },
-  calfUp: { hip: [95, 64], shoulder: [96, 28], hands: [[99, 62]], feet: [[94, 117]], toes: [-55], arrow: [128, 92, 128, 64] },
+  calfUp: { hip: [97, 64], shoulder: [98, 28], hands: [[102, 62]], feet: [[98, 118]], toes: [-55], arrow: [128, 92, 128, 64] },
   jackIn: front(),
   jackOut: front({ hip: [100, 74], hands: [[80, 3, -1], [120, 3, 1]], feet: [[71, 123], [129, 123]], arrow: [146, 104, 166, 104] }),
   stepOut: front({ hip: [97, 74], shoulder: [97, 38], hands: [[57, 19, -1], [137, 19, 1]], feet: [[90, 127], [127, 122]], arrow: [144, 104, 164, 104] }),
@@ -91,23 +94,23 @@ export const poses = {
   plankIn: above({}),
   plankOut: above({ feet: [[54, 34, 0], [54, 90, 0]] }),
   plankStep: above({ feet: [[54, 34, 0], [48, 67, 0]] }),
-  rowDown: { hip: [134, 112], shoulder: [100, 104], hands: [[100, 71]], feet: [[186, 124]], toes: [75], props: [{ type: 'table', x: 98 }] },
-  rowUp: { hip: [131, 103], shoulder: [98, 88], hands: [[100, 71, -1]], feet: [[182, 124]], toes: [75], props: [{ type: 'table', x: 98 }], arrow: [66, 112, 66, 90] },
+  rowDown: { grip: true, hip: [134, 112], shoulder: [100, 104], hands: [[100, 71]], feet: [[186, 124]], toes: [75], props: [{ type: 'table', x: 98 }] },
+  rowUp: { grip: true, hip: [131, 103], shoulder: [98, 88], hands: [[100, 71, -1]], feet: [[182, 124]], toes: [75], props: [{ type: 'table', x: 98 }], arrow: [66, 112, 66, 90] },
   proneFlat: { hip: [92, 122], shoulder: [128, 121], hands: [[163, 125]], feet: [[38, 124]], toes: [180] },
   superman: { hip: [92, 122], shoulder: [126, 112], hands: [[158, 98]], feet: [[42, 105]], toes: [170], arrow: [176, 122, 176, 98] },
   sit: { hip: [98, 121], shoulder: [76, 93], hands: [[66, 127]], feet: [[151, 124]], toes: [75] },
   reversePlank: { hip: [106, 105], shoulder: [72, 93], hands: [[70, 127]], feet: [[157, 123]], toes: [60], arrow: [106, 86, 106, 64] },
-  doorBack: { hip: [95, 77], shoulder: [84, 42], hands: [[114, 58]], feet: [[112, 127]], props: [{ type: 'post', x: 118 }] },
-  doorIn: { hip: [103, 75], shoulder: [101, 39], hands: [[114, 58]], feet: [[112, 127]], props: [{ type: 'post', x: 118 }], arrow: [52, 40, 76, 40] },
+  doorBack: { grip: true, hip: [95, 77], shoulder: [84, 42], hands: [[114, 58]], feet: [[112, 127]], props: [{ type: 'post', x: 118 }] },
+  doorIn: { grip: true, hip: [103, 75], shoulder: [101, 39], hands: [[114, 58]], feet: [[112, 127]], props: [{ type: 'post', x: 118 }], arrow: [52, 40, 76, 40] },
   yAbove: above({ hands: [[172, 34, 0], [172, 90, 0]] }),
   yLift: { hip: [90, 122], shoulder: [126, 118], hands: [[158, 103]], feet: [[36, 124]], toes: [180], arrow: [176, 122, 176, 100] },
-  dipUp: { hip: [98, 82], shoulder: [96, 46], hands: [[92, 80]], feet: [[78, 116]], toes: [230], props: [{ type: 'chair', x: 74 }] },
-  dipDown: { hip: [102, 100], shoulder: [104, 64], hands: [[92, 80]], feet: [[72, 118]], toes: [200], props: [{ type: 'chair', x: 74 }], arrow: [140, 50, 140, 74] },
-  chairDipUp: { hip: [90, 86], shoulder: [80, 51], head: [80, 35], hands: [[70, 82]], feet: [[126, 125]], toes: [40], props: [{ type: 'chair', x: 36 }] },
-  chairDipDown: { hip: [92, 107], shoulder: [84, 72], head: [84, 56], hands: [[70, 82]], feet: [[126, 125]], toes: [40], props: [{ type: 'chair', x: 36 }], arrow: [120, 52, 120, 78] },
+  dipUp: { grip: true, hip: [98, 82], shoulder: [96, 46], hands: [[92, 80]], feet: [[78, 116]], toes: [230], props: [{ type: 'chair', x: 74 }] },
+  dipDown: { grip: true, hip: [102, 100], shoulder: [104, 64], hands: [[92, 80]], feet: [[72, 118]], toes: [200], props: [{ type: 'chair', x: 74 }], arrow: [140, 50, 140, 74] },
+  chairDipUp: { grip: true, hip: [90, 86], shoulder: [80, 51], head: [80, 35], hands: [[70, 82]], feet: [[126, 125]], toes: [40], props: [{ type: 'chair', x: 36 }] },
+  chairDipDown: { grip: true, hip: [92, 107], shoulder: [84, 72], head: [84, 56], hands: [[70, 82]], feet: [[126, 125]], toes: [40], props: [{ type: 'chair', x: 36 }], arrow: [120, 52, 120, 78] },
   bikeNear: { hip: [98, 122], shoulder: [66, 107], hands: [[52, 96, -1]], feet: [[116, 98], [150, 110]], toes: [20, 30] },
   bikeFar: { hip: [98, 122], shoulder: [66, 107], hands: [[52, 96, -1]], feet: [[150, 110], [116, 98]], toes: [30, 20] },
-  dog: { ...dog, arrow: [105, 50, 105, 26] },
+  dog: { ...dog, arrow: [95, 56, 95, 32] },
   armsOut: front({ hands: [[52, 38, 1], [148, 38, -1]] }),
   armsCircle: front({ hands: [[52, 38, 1], [148, 38, -1]], circles: [[48, 38], [152, 38]] }),
   fold: { hip: [86, 74], shoulder: [102, 106], hands: [[107, 127]], feet: [[83, 127]] },
@@ -116,10 +119,22 @@ export const poses = {
   quad: stand(96, { hands: [[82, 71, 1], [104, 72]], feet: [[80, 76], [96, 127]], toes: [110, 0] }),
   calfWall: { hip: [102, 88], shoulder: [118, 56], hands: [[147, 50]], feet: [[116, 127], [66, 123]], props: [{ type: 'wall', x: 152 }] },
   sideBend: front({ hip: [98, 74], shoulder: [108, 40], hands: [[110, 2, -1], [118, 74, -1]], feet: [[80, 126], [116, 126]] }),
-  walkA: stand(94, { hip: [94, 76], hands: [[112, 66], [80, 68]], feet: [[74, 122], [112, 126]], toes: [-35, 15] }),
-  walkB: stand(100, { hip: [100, 76], hands: [[84, 68], [118, 66]], feet: [[118, 126], [80, 122]], toes: [15, -35], arrow: [138, 84, 162, 84] }),
+  walkA: stand(96, { hip: [96, 76], hands: [[114, 64], [82, 68]], feet: [[76, 121], [114, 126]], toes: [-35, 15] }),
+  walkB: stand(96, { hip: [96, 76], hands: [[82, 68], [114, 64]], feet: [[114, 126], [76, 121]], toes: [15, -35], arrow: [138, 84, 162, 84] }),
   rollCalf: { hip: [98, 116], shoulder: [70, 94], hands: [[62, 127]], feet: [[150, 108]], toes: [75], props: [{ type: 'roller', x: 132, y: 123 }] },
   rollBack: { hip: [104, 114], shoulder: [70, 104], head: [56, 98], hands: [[50, 98, 1]], feet: [[138, 127]], props: [{ type: 'roller', x: 78, y: 123 }] },
+  // Tussenstappen voor de bewegende tekening
+  passNear: stand(96, { hands: [[98, 73], [101, 72]], feet: [[90, 115], [96, 127]], toes: [-25, 0] }),
+  passFar: stand(96, { hands: [[98, 73], [101, 72]], feet: [[96, 127], [90, 115]], toes: [0, -25] }),
+  climbMidNear: plank({ hip: [116, 95], feet: [[92, 113], [64, 119]] }),
+  climbMidFar: plank({ hip: [116, 95], feet: [[64, 119], [92, 113]] }),
+  plankTall: plank({ hip: [116, 100] }),
+  lungeStep: { hip: [82, 77], shoulder: [83, 41], hands: [[88, 75]], feet: [[104, 113], [66, 124]], toes: [0, -30] },
+  lungeStepBack: { hip: [117, 78], shoulder: [118, 42], hands: [[123, 76]], feet: [[126, 127], [92, 113]], toes: [0, -50] },
+  push: { hip: [96, 66], shoulder: [99, 30], hands: [[90, 64]], feet: [[95, 118]], toes: [-50] },
+  lungeOther: { ...lunge, feet: [[60, 120], [126, 127]], toes: [-65, 0] },
+  lungeAirNear: { hip: [98, 72], shoulder: [99, 36], hands: [[84, 62], [116, 52]], feet: [[120, 114], [72, 112]], toes: [-30, -60] },
+  hopBack: { hip: [98, 92], shoulder: [122, 93], hands: [[124, 127]], feet: [[66, 115]], toes: [-60] },
 } satisfies Record<string, Pose>;
 
 export type PoseId = keyof typeof poses;

@@ -36,7 +36,7 @@ export function Figure({ pose: given, name = '', box, floor = true }: Props) {
   const { main, help } = workOf(name);
   return (
     <svg className="figure" viewBox={box ?? (pose.behind ? '44 50 112 85' : '0 -16 200 152')} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      {floor && !pose.top && <path className="fig-floor" d="M8 131H192" />}
+      {floor && !pose.top && <path className="fig-floor" d="M-600 131H800" />}
       {pose.props?.map((p) => <Thing key={p.type} prop={p} />)}
       {drawBody(pose, painter(main, help)).map((s, i) => (s.plates ? (
         <g key={i}>

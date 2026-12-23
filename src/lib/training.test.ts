@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { HOWTO } from '../data/howto';
-import { moveOf } from '../data/moves';
+import { momentOf, moveOf } from '../data/moves';
 import { workouts } from '../data/workouts';
-import { between } from './body';
+import { between, drawBody } from './body';
 import { setLang, td } from '../i18n';
 import { levelOf, MAX_LEVEL, MIN_LEVEL, scaleReps, secondsOf, trainingOf } from './level';
 import { defaultCustom, defaultFood, options, slotsFor, weekMenu } from './meals';
@@ -168,9 +168,13 @@ describe('bewegende tekeningen', () => {
       const move = moveOf(name);
       if (!move) continue;
       moving++;
-      move.poses.forEach((pose, i) => {
-        for (const k of [0, 0.3, 0.5, 1]) expect(JSON.stringify(between(pose, move.poses[(i + 1) % move.poses.length], k)), name).not.toMatch(/null/);
-      });
+      const total = move.reduce((sum, s) => sum + s.wait + s.go, 0);
+      for (let time = 0; time < total; time += 40) {
+        const pose = between(...momentOf(move, time)), shapes = drawBody(pose, () => 'plate');
+        expect(JSON.stringify([pose, shapes]), name).not.toMatch(/null|NaN/);
+        // Armen klappen niet in: de hand blijft een stuk van de schouder.
+        if (pose.front && !pose.top) for (const [x, y] of pose.hands) expect(Math.hypot(x - pose.shoulder[0], y - pose.shoulder[1]), name).toBeGreaterThan(25);
+      }
     }
     expect(moving).toBe(Object.keys(HOWTO).length - 4);
   });

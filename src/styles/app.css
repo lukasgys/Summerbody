@@ -107,6 +107,7 @@ main:focus, h2:focus { outline: none; }
 .ground { fill: var(--ground); }
 .hero { overflow: hidden; background: var(--ground); color: #fff; }
 .hero-sky { position: relative; height: 22rem; background: linear-gradient(var(--sky-high), var(--sky-low) 68%); color: var(--sky-ink); }
+.hero-sky.low { height: 18rem; }
 .hero-sky > svg, .end-sky > svg, .page-head svg, .stage-sky { pointer-events: none; }
 .hero-sky > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .week { fill: none; stroke: var(--sky-ink); stroke-width: 1.6; }
@@ -179,7 +180,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sea); width: 1
 .thumb .figure { height: 100%; }
 .thumb, .moving, .frames .figure { overflow: hidden; }
 .stage .moving { overflow: visible; }
-.guide { width: min(44rem, calc(100% - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); padding: 0; overflow-y: auto; }
+.guide { width: min(44rem, calc(100% - 1.5rem)); max-width: none; padding: 0; overflow-y: auto; }
 .guide-body { padding: 1.25rem; }
 .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; counter-reset: stap; }
@@ -525,6 +526,8 @@ summary span { color: var(--soft); }
 .prose > * + p, .prose > * + ul { margin-top: 0.6rem; }
 .prose ul { list-style: disc; padding-left: 1.25rem; }
 dialog { max-width: 26rem; width: calc(100% - 2.5rem); padding: 1.5rem; border: 0; border-radius: 0.6rem; background: var(--page); color: var(--ink); }
+/* Niet onder de statusbalk of de knoppen van de telefoon */
+dialog:modal { inset: var(--top) 0 var(--bottom); max-height: calc(100dvh - var(--top) - var(--bottom) - 1.5rem); overflow-y: auto; }
 dialog::backdrop { background: rgb(9 27 40 / 0.7); }
 dialog p { margin: 0.5rem 0 1.25rem; }
 

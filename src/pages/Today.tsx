@@ -1,16 +1,13 @@
 import { Check, ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ExerciseGuide, ExerciseThumb, mainPose } from '../components/ExerciseGuide';
-import { Figure } from '../components/Figure';
+import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { MoveWorkout } from '../components/MoveWorkout';
 import { unlockAudio } from '../components/RestTimer';
 import { SunHero } from '../components/Scene';
-import { poses } from '../data/poses';
 import { workouts } from '../data/workouts';
 import { locale, midSentence, t, td } from '../i18n';
 import { useLayer, usePlace } from '../lib/back';
-import { frameOf } from '../lib/body';
 import { levelOf, trainingOf } from '../lib/level';
 import { archive } from '../lib/log';
 import { SLOTS, WATER_GOAL } from '../lib/nutrition';
@@ -57,7 +54,6 @@ export function Today() {
   const enough = water === WATER_GOAL;
 
   const active = planned && !done;
-  const pose = active ? (mainPose(exercises[0].name) ?? poses.stand) : finished || done ? poses.cheer : poses.dog;
 
   return (
     <>
@@ -70,7 +66,6 @@ export function Today() {
             <p className="date">{today.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           </>
         )}
-        figure={<Figure pose={pose} name={active ? exercises[0].name : ''} box={frameOf([pose])} floor={false} />}
       >
         {finished ? (
           <>

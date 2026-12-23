@@ -16,33 +16,34 @@ export const Sea = ({ y }: { y: number }) => (
   </>
 );
 
-/** Punt op de baan van de zon; t loopt van 0 (horizon) tot 1 (hoogste punt). */
-function point(t: number) {
+/** Punt op de baan van de zon; t loopt van 0 (horizon) tot 1 (hoogste punt). Zonder figuur is de lucht lager. */
+function point(t: number, low: boolean) {
   const mix = (a: number, b: number, c: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t ** 2 * c;
-  return { x: mix(24, 130, 372), y: mix(276, 88, 90) };
+  return { x: mix(24, 130, 372), y: low ? mix(214, 128, 82) : mix(276, 88, 90) };
 }
 
 interface Props {
   week: number;
   totalWeeks: number;
   top: ReactNode;
-  figure: ReactNode;
+  figure?: ReactNode;
   children: ReactNode;
 }
 
 /** Het programma als zonsopgang: elke week klimt de zon een stap hoger. */
 export function SunHero({ week, totalWeeks, top, figure, children }: Props) {
-  const at = (w: number) => point(totalWeeks > 1 ? (w - 1) / (totalWeeks - 1) : 1);
+  const low = !figure;
+  const at = (w: number) => point(totalWeeks > 1 ? (w - 1) / (totalWeeks - 1) : 1, low);
   return (
     <header className="hero">
-      <div className="hero-sky">
-        <svg viewBox="0 0 390 372" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <div className={low ? 'hero-sky low' : 'hero-sky'}>
+        <svg viewBox={`0 0 390 ${low ? 288 : 372}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
           {Array.from({ length: totalWeeks }, (_, i) => <circle key={i} className={i + 1 < week ? 'week past' : 'week'} cx={at(i + 1).x} cy={at(i + 1).y} r="3.6" />)}
-          <Sun {...at(week)} r={62} />
-          <Sea y={292} />
+          <Sun {...at(week)} r={low ? 50 : 62} />
+          <Sea y={low ? 226 : 292} />
         </svg>
         <div className="hero-top">{top}</div>
-        <div className="hero-figure">{figure}</div>
+        {figure && <div className="hero-figure">{figure}</div>}
       </div>
       <div className="hero-body">{children}</div>
     </header>

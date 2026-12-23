@@ -15,10 +15,9 @@ import { Muscles } from './Muscles';
 
 /** De houding waaraan je een oefening herkent: midden in de beweging, of de tweede tekening. */
 export function mainPose(name: string): Pose | undefined {
+  const frames = (HOWTO[name] ?? []).map(([id]): Pose => poses[id]);
   const move = moveOf(name);
-  if (move) return between(move.poses[0], move.poses[1], /Push-Ups/.test(name) ? 0.15 : 0.85);
-  const frames = HOWTO[name];
-  return frames && poses[frames[Math.min(1, frames.length - 1)][0]];
+  return move && frames.length > 1 ? between(frames[0], frames[1], /Push-Ups/.test(name) ? 0.15 : 0.85) : frames[Math.min(1, frames.length - 1)];
 }
 
 /** Klein voorbeeld naast de naam. */

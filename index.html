@@ -8,9 +8,32 @@
     <meta name="theme-color" content="#123047" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      /* Laadscherm: de zon komt op, en het scherm gaat vanzelf weg */
+      #splash { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 1.5rem; background: #123047; color: #fff; pointer-events: none; animation: splash-out 0.35s 1.25s forwards; }
+      #splash svg { width: 11rem; }
+      #splash g { animation: splash-rise 0.95s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      #splash p { margin: 0; font: 800 1.75rem/1 'Anybody Variable', system-ui, sans-serif; font-stretch: 118%; }
+      .seen #splash { display: none; }
+      @keyframes splash-rise { from { transform: translateY(78px); } }
+      @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) { #splash { animation: splash-out 0.01s 0.7s forwards !important; } #splash g { animation: none; } }
+    </style>
+    <script>
+      // Alleen bij het openen van de app, niet bij elke herlading.
+      try { if (sessionStorage.getItem('geopend')) document.documentElement.className = 'seen'; sessionStorage.setItem('geopend', '1'); } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="0 0 176 120">
+        <g><circle cx="88" cy="70" r="58" fill="#ffc65c" opacity="0.18" /><circle cx="88" cy="70" r="42" fill="#ffc65c" /></g>
+        <path d="M-20 82q24.5-9 49 0t49 0 49 0 49 0 49 0V130H-20z" fill="#2583ad" />
+        <path d="M-40 98q24.5-9 49 0t49 0 49 0 49 0 49 0 49 0V130H-40z" fill="#123047" />
+      </svg>
+      <p>Summer Body</p>
+    </div>
     <noscript>Summer Body heeft JavaScript nodig om te werken.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

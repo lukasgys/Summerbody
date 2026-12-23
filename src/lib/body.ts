@@ -142,26 +142,57 @@ const FLAT = {
   hairBack: even([[-4.6, 1], [-3.4, 4.6], [0.4, 7], [4, 7.2], [8, 5], [9.8, 1]]),
 };
 
-const HAND: Spot[] = [[-2, -1.5], [-2, 1.5], [1.4, 2.1], [4.6, 1.8], [8, 0.9], [8.2, -0.1], [5, -1.5], [1.6, -1.8]];
-const THUMB: Spot[] = [[0.4, 1.2], [2.6, 2.6], [4.6, 3.4], [4.8, 2.4], [2.6, 0.8]];
-/** Een hand die plat op de vloer steunt. */
-const PALM: Spot[] = [[-1.8, -2], [-2.2, 1.6], [-0.6, 3.7], [3, 3.8], [6.6, 3.7], [7.2, 2.9], [4.6, 2], [2, -0.4], [1.7, -2]];
-const PALM_THUMB: Spot[] = [[0.6, 0.4], [3.4, 1.2], [4.6, 2.6], [3.2, 2.8], [1, 2]];
+/** Een vinger: een lijntje met ronde uiteinden. */
+function finger([t1, s1]: Spot, [t2, s2]: Spot, r: number): Spot[] {
+  const [ux, uy] = unit([t2 - t1, s2 - s1]), x = -uy, y = ux;
+  return [
+    [t1 + x * r, s1 + y * r], [t2 + x * r * 0.9, s2 + y * r * 0.9], [t2 + ux * r, s2 + uy * r],
+    [t2 - x * r * 0.9, s2 - y * r * 0.9], [t1 - x * r, s1 - y * r],
+  ];
+}
+interface Hand { palm: Spot[]; fingers: Spot[][] }
+/** Een open hand, met de duim aan de voorkant. */
+const OPEN: Hand = {
+  palm: [[-2, -1.5], [-2, 1.5], [0.6, 2.2], [3.6, 2.5], [4.8, 1.6], [4.8, -1.8], [3.4, -2.4], [0.6, -2]],
+  fingers: [finger([1.4, 1.9], [4.7, 4], 0.75), finger([4.3, -1.85], [7, -2.5], 0.62), finger([4.5, -0.65], [8.5, -0.95], 0.66), finger([4.6, 0.6], [8.9, 0.7], 0.68), finger([4.3, 1.8], [8.1, 2.4], 0.66)],
+};
+/** Een hand die plat op de vloer steunt, van opzij. */
+const FLOOR: Hand = {
+  palm: [[-1.7, -2], [-2.1, 1.4], [-1.5, 3.7], [2.6, 3.9], [5, 3.8], [4.6, 1.9], [2.4, 0.3], [1.7, -2]],
+  fingers: [finger([4, 3], [9.4, 3.2], 0.72), finger([1, 1.7], [4.4, 3.1], 0.75)],
+};
+/** Dezelfde hand van voren: de vingers wijzen naar je toe. */
+const FLOOR_FRONT: Hand = {
+  palm: [[-1.9, -2], [-3, 0.6], [-3.4, 2.6], [0, 3.2], [3.4, 2.6], [3, 0.6], [1.9, -2]],
+  fingers: [finger([-2.2, 0.4], [-4.5, 2.6], 0.75), finger([-2.6, 1.6], [-2.9, 3.1], 0.78), finger([-0.9, 1.5], [-1, 3.3], 0.82), finger([0.9, 1.5], [1, 3.3], 0.82), finger([2.6, 1.6], [2.9, 3.1], 0.78)],
+};
+/** Een hand die iets vastpakt. */
+const GRIP: Hand = {
+  palm: [[-2, -1.5], [-2, 1.5], [0.4, 2.5], [4, 2.6], [5.4, 1], [5.2, -1.6], [3.4, -2.6], [0.4, -2.2]],
+  fingers: [finger([2.3, -1.9], [4.8, -1.75], 0.62), finger([2.3, -0.65], [5.2, -0.55], 0.66), finger([2.3, 0.6], [5.2, 0.7], 0.66), finger([2.3, 1.8], [4.7, 1.9], 0.62), finger([0.6, 2], [2.9, 0.3], 0.72)],
+};
+
+/** Waar armen en benen lopen: schouder, elleboog, pols en heup, knie, enkel. */
+function skeleton(pose: Pose) {
+  const { hip, front, behind } = pose, flat = !!(front || behind);
+  const up = unit(sub(pose.shoulder, hip));
+  const shoulder: Point = behind ? pose.shoulder : [hip[0] + up[0] * TORSO, hip[1] + up[1] * TORSO];
+  // Van voren zitten links en rechts naast elkaar, van opzij ligt de verre kant iets verschoven.
+  const beside = ([x, y]: Point, width: number, i: number): Point => (flat ? [x + up[1] * width * (i ? -1 : 1), y - up[0] * width * (i ? -1 : 1)] : [x, y]);
+  const armRoot = (i: number) => beside(shoulder, behind ? 15 : 12.4, i), legRoot = (i: number) => beside(hip, 6, i);
+  return { up, flat, shoulder, armRoot, legRoot, legSide: (i: number): -1 | 1 => (front && i === 0 ? -1 : 1) };
+}
 
 /** Tekent het hele lichaam in een houding, van achter naar voor. `paint` geeft de kleur van een spier. */
 export function drawBody(pose: Pose, paint: Paint): Shape[] {
   const { hip, front, behind, top } = pose;
-  const up = unit(sub(pose.shoulder, hip));
-  const flat = front || behind;
-  const shoulder: Point = behind ? pose.shoulder : [hip[0] + up[0] * TORSO, hip[1] + up[1] * TORSO];
+  const { up, flat, shoulder, armRoot, legRoot, legSide } = skeleton(pose);
   const part = (outline: Spot[], plates: Plate[], at: Frame, far = false): Shape => ({
     d: smooth(outline.map(at)),
     color: far ? 'far' : 'base',
     plates: plates.map(([m, p]) => ({ d: smooth(p.map(at)), color: far ? 'far-plate' : paint(m) })),
   });
   const piece = (outline: Spot[], at: Frame, color: string): Shape => ({ d: smooth(outline.map(at)), color });
-  // Van voren zitten links en rechts naast elkaar, van opzij ligt de verre kant iets verschoven.
-  const beside = ([x, y]: Point, width: number, i: number): Point => (flat ? [x + up[1] * width * (i ? -1 : 1), y - up[0] * width * (i ? -1 : 1)] : [x, y]);
   const limb = (root: Point, joints: Joint[], lengths: number[], i: number, fallback: -1 | 1): Point[] => {
     const points = bend(root, joints[i] ?? joints[0], lengths, fallback);
     return i && !joints[i] ? points.map(([x, y]): Point => [x + 4, y - 1]) : points;
@@ -174,7 +205,7 @@ export function drawBody(pose: Pose, paint: Paint): Shape[] {
   const view = top ? FLAT.back : FLAT.front;
 
   const leg = (i: number): Shape[] => {
-    const p = limb(beside(hip, 6, i), pose.feet, LEG, i, front && i === 0 ? -1 : 1);
+    const p = limb(legRoot(i), pose.feet, LEG, i, legSide(i));
     const thigh = along(p[0], p[1], LEG[0], i), shin = along(p[1], p[2], LEG[1], i);
     if (flat) {
       const u = unit(sub(p[2], p[1])), foot = frame(p[2], u, [u[1], -u[0]]);
@@ -193,14 +224,15 @@ export function drawBody(pose: Pose, paint: Paint): Shape[] {
   };
 
   const arm = (i: number): Shape[] => {
-    const p = limb(beside(shoulder, behind ? 15 : 12.4, i), pose.hands, ARM, i, -1), far = !flat && i === 1;
-    const dir = unit(sub(p[2], p[1])), floor = !top && p[2][1] > 118 && dir[1] > 0.5;
+    const p = limb(armRoot(i), pose.hands, ARM, i, -1), far = !flat && i === 1;
+    const dir = unit(sub(p[2], p[1])), floor = !top && !pose.grip && p[2][1] > 121 && dir[1] > -0.2;
+    const { palm, fingers } = pose.grip ? GRIP : !floor ? OPEN : flat ? FLOOR_FRONT : FLOOR;
     const hand = floor ? frame(p[2], [flat && !i ? -1 : 1, 0], [0, 1]) : frame(p[2], dir, flat && i ? [-dir[1], dir[0]] : [dir[1], -dir[0]]);
     // Bij opdrukken van voren zie je de triceps aan de buitenkant van de arm.
     const plates = behind ? ARM_SIDE.map(([m, s]): Plate => [m, m === 'schouders' ? s : flip(s)]) : flat ? view.upper : ARM_SIDE;
     return [
-      piece(floor ? PALM : HAND, hand, far ? 'far-plate' : 'skin'), piece(floor ? PALM_THUMB : THUMB, hand, far ? 'far-thumb' : 'thumb'),
       part(FORE, FOREARM, along(p[1], p[2], ARM[1], i), far), part(UPPER, plates, along(p[0], p[1], ARM[0], i), far),
+      piece(palm, hand, far ? 'far-plate' : 'skin'), ...fingers.map((f) => piece(f, hand, far ? 'far-thumb' : 'thumb')),
     ];
   };
 
@@ -245,27 +277,65 @@ export function headOf({ head, hip, shoulder, behind }: Pose): Point {
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixPoint = (a: Point, b: Point, k: number): Point => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 
-function mixJoints(a: Joint[], b: Joint[], k: number, side: (i: number) => number): Joint[] {
-  const count = Math.max(a.length, b.length);
-  const at = (list: Joint[], i: number): Joint => list[i] ?? [list[0][0] + 4, list[0][1], list[0][2]];
-  return Array.from({ length: count }, (_, i) => {
-    const p = at(a, i), q = at(b, i);
-    return [mix(p[0], q[0], k), mix(p[1], q[1], k), mix(p[2] ?? side(i), q[2] ?? side(i), k)];
-  });
+const angle = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+/** Draait van de ene hoek naar de andere: de kortste weg, en bij een grote zwaai langs `via`. */
+function turn(a: number, b: number, k: number, via: number): number {
+  const around = (x: number, middle: number) => middle + Math.atan2(Math.sin(x - middle), Math.cos(x - middle));
+  const short = around(b, a);
+  return Math.abs(short - a) < 2.4 ? mix(a, short, k) : mix(around(a, via), around(b, via), k);
+}
+const FLOOR_Y = 127;
+
+/**
+ * Een arm of been tussen twee houdingen in. Wat op zijn plaats steunt, blijft staan;
+ * de rest draait om schouder en elleboog, of heup en knie, zodat niets inklapt.
+ */
+/** Hoever een schoen onder de enkel uitsteekt, als de tenen zo staan. */
+const under = (toes: number) => {
+  const a = (Math.abs(toes) * Math.PI) / 180;
+  return toes > 0 ? 4.2 : 11.4 * Math.sin(a) + 4 * Math.cos(a);
+};
+
+function mixLimb(a: Joint[], b: Joint[], i: number, k: number, roots: [Point, Point, Point], lengths: number[], side: -1 | 1, via: number): Joint {
+  const at = (list: Joint[]): Joint => list[i] ?? [list[0][0] + 4, list[0][1], list[0][2]];
+  const p = at(a), q = at(b);
+  if (p[2] === 0 || q[2] === 0) return [mix(p[0], q[0], k), mix(p[1], q[1], k), 0];
+  if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1) return [p[0], p[1], (k < 0.5 ? p[2] : q[2]) ?? side];
+  const from = bend(roots[0], p, lengths, side), to = bend(roots[1], q, lengths, side), root = roots[2];
+  const one = turn(angle(from[0], from[1]), angle(to[0], to[1]), k, via), two = turn(angle(from[1], from[2]), angle(to[1], to[2]), k, via);
+  const middle: Point = [root[0] + lengths[0] * Math.cos(one), root[1] + lengths[0] * Math.sin(one)];
+  const end: Point = [middle[0] + lengths[1] * Math.cos(two), middle[1] + lengths[1] * Math.sin(two)];
+  const u = sub(end, root), out = (middle[0] - root[0]) * u[1] - (middle[1] - root[1]) * u[0];
+  return [end[0], Math.min(end[1], Math.max(FLOOR_Y, p[1], q[1])), Math.abs(out) < 0.01 ? side : out > 0 ? 1 : -1];
 }
 
-/** Een houding ergens tussen twee andere in (k van 0 tot 1). Knieën en ellebogen volgen vanzelf. */
+/** Een houding ergens tussen twee andere in (k van 0 tot 1). */
 export function between(a: Pose, b: Pose, k: number): Pose {
-  return {
+  const hip = mixPoint(a.hip, b.hip, k);
+  const lean = turn(angle(a.hip, a.shoulder), angle(b.hip, b.shoulder), k, 0);
+  const pose: Pose = {
     ...a,
     arrow: undefined,
-    hip: mixPoint(a.hip, b.hip, k),
-    shoulder: mixPoint(a.shoulder, b.shoulder, k),
+    grip: a.grip && b.grip,
+    hip,
+    shoulder: a.behind ? mixPoint(a.shoulder, b.shoulder, k) : [hip[0] + TORSO * Math.cos(lean), hip[1] + TORSO * Math.sin(lean)],
     head: a.head || b.head ? mixPoint(headOf(a), headOf(b), k) : undefined,
-    hands: mixJoints(a.hands, b.hands, k, () => -1),
-    feet: a.feet.length ? mixJoints(a.feet, b.feet, k, (i) => (a.front && i === 0 ? -1 : 1)) : [],
     toes: [0, 1].map((i) => mix(a.toes?.[i] ?? a.toes?.[0] ?? 0, b.toes?.[i] ?? b.toes?.[0] ?? 0, k)),
   };
+  const [from, to, now] = [a, b, pose].map(skeleton);
+  // Van voren zwaait een arm langs de buitenkant, van opzij langs voren.
+  const via = (i: number) => (from.flat && i === 0 ? Math.PI : 0);
+  // Staat er maar één hand of voet in de tekening, dan volgt de andere vanzelf.
+  const count = (one: Joint[], two: Joint[]) => (one[1] || two[1] ? [0, 1] : [0]);
+  pose.hands = count(a.hands, b.hands).map((i) => mixLimb(a.hands, b.hands, i, k, [from.armRoot(i), to.armRoot(i), now.armRoot(i)], ARM, -1, via(i)));
+  pose.feet = a.feet.length ? count(a.feet, b.feet).map((i) => {
+    const [x, y, bent] = mixLimb(a.feet, b.feet, i, k, [from.legRoot(i), to.legRoot(i), now.legRoot(i)], LEG, from.legSide(i), Math.PI / 2);
+    if (from.flat) return [x, y, bent];
+    // Geen tenen door de vloer, tenzij ze er in de tekening zelf al bijna staan.
+    const lowest = (p: Pose) => (p.feet[i] ?? p.feet[0])[1] + under(p.toes?.[i] ?? p.toes?.[0] ?? 0);
+    return [x, Math.min(y, Math.max(131.4, mix(lowest(a), lowest(b), k)) - under(pose.toes![i])), bent];
+  }) : [];
+  return pose;
 }
 
 /** Het kleinste kader waar alle houdingen van een beweging in passen, met de vloer onderaan. */
