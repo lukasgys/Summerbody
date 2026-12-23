@@ -1,5 +1,6 @@
-import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from 'react-router';
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
 import { t } from './i18n';
+import { useBackButton } from './lib/back';
 import { Layout } from './components/Layout';
 import { CustomPlanPage, FoodPreferences } from './pages/FoodPages';
 import { NotFound, Privacy, Terms } from './pages/Info';
@@ -23,7 +24,13 @@ function Crash() {
   );
 }
 
-const routes = [
+/** Onthoudt ook waar je op een pagina stond, zodat je na een stap terug verdergaat op dezelfde plek. */
+function Root() {
+  useBackButton();
+  return <><ScrollRestoration /><Outlet /></>;
+}
+
+const pages = [
   { path: '/setup', element: <Setup />, errorElement: <Crash /> },
   { path: '/training/:week/:day/:kind?', element: <TrainingPage />, errorElement: <Crash /> },
   {
@@ -46,6 +53,7 @@ const routes = [
     ],
   },
 ];
+const routes = [{ element: <Root />, errorElement: <Crash />, children: pages }];
 
 // Een los HTML-bestand heeft geen server, dus daar staan de routes achter een #.
 const router =

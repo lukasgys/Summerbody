@@ -1,9 +1,9 @@
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { midSentence, t, td } from '../i18n';
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { workouts } from '../data/workouts';
 import { currentWeek, dayKeyOf, DAYS, doneInWeek, estimateMinutes, isDone, phaseOf, schedule } from '../lib/program';
+import { usePlace } from '../lib/back';
 import { trainingOf } from '../lib/level';
 import { useStore } from '../store';
 
@@ -11,7 +11,8 @@ export function Workouts() {
   const { state, today } = useStore();
   const { plan, completions } = state;
   const now = currentWeek(plan, today);
-  const [week, setWeek] = useState(now);
+  const [chosen, setWeek] = usePlace('week', now);
+  const week = Math.min(chosen, plan.totalWeeks);
   const phase = phaseOf(plan.totalWeeks, week);
   const days = schedule(plan, week);
 

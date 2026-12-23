@@ -7,6 +7,7 @@ import { MovingFigure } from '../components/MovingFigure';
 import { signal, unlockAudio } from '../components/RestTimer';
 import { workouts } from '../data/workouts';
 import { t, td } from '../i18n';
+import { useLayer, useReturn } from '../lib/back';
 import { secondsOf, trainingOf } from '../lib/level';
 import type { DayKey, Exercise } from '../lib/types';
 import { useAwake } from '../lib/useAwake';
@@ -21,7 +22,8 @@ export function TrainingPage() {
   const { state, setSets } = useStore();
   const [chosen, setChosen] = useState<number>();
   const [rest, setRest] = useState<{ id: number; seconds: number }>();
-  const [guide, setGuide] = useState(false);
+  const [guide, openGuide, closeGuide] = useLayer<boolean>('guide');
+  const goBack = useReturn();
   const heading = useRef<HTMLHeadingElement>(null);
   useAwake();
 
@@ -69,7 +71,7 @@ export function TrainingPage() {
   return (
     <main className="training">
       <header>
-        <Link className="icon-btn" to={back} replace aria-label={t('Stop en ga terug naar het overzicht')}><X aria-hidden="true" /></Link>
+        <Link className="icon-btn" to={back} onClick={(e) => { e.preventDefault(); goBack(back); }} aria-label={t('Stop en ga terug naar het overzicht')}><X aria-hidden="true" /></Link>
         <div>
           <p>{td(workouts[training.kind].title)}</p>
           <div className="bar" role="progressbar" aria-label={t('Voortgang van de workout')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${(done / total) * 100}%` }} /></div>
@@ -81,7 +83,7 @@ export function TrainingPage() {
           <h1 ref={heading} tabIndex={-1}>{t('Workout klaar')}</h1>
           <p>{t('Hij staat in je voortgang. Drink een glas water en rek nog even uit.')}</p>
           {training.completion && <FeelChoice completion={training.completion} />}
-          <Link className="btn primary wide" to="/" replace>{t('Terug naar vandaag')}</Link>
+          <Link className="btn primary wide" to="/" onClick={(e) => { e.preventDefault(); goBack('/'); }}>{t('Terug naar vandaag')}</Link>
         </section>
       ) : rest ? (
         <Rest key={rest.id} seconds={rest.seconds} heading={heading} onDone={() => setRest(undefined)}>
@@ -94,7 +96,7 @@ export function TrainingPage() {
           <MovingFigure key={exercise.name} name={exercise.name} />
           <div className="training-name">
             <h1 ref={heading} tabIndex={-1}>{td(exercise.name)}</h1>
-            <button className="icon-btn" aria-label={t('Uitleg bij {name}', { name: td(exercise.name) })} onClick={() => setGuide(true)}><Info aria-hidden="true" /></button>
+            <button className="icon-btn" aria-label={t('Uitleg bij {name}', { name: td(exercise.name) })} onClick={() => openGuide(true)}><Info aria-hidden="true" /></button>
           </div>
           <p className="muted">{count < exercise.sets ? t('Set {n} van {total}', { n: count + 1, total: exercise.sets }) : t('Klaar')}</p>
           <p className="training-reps">{td(exercise.reps)}</p>
@@ -114,7 +116,7 @@ export function TrainingPage() {
           <button className="icon-btn" aria-label={t('Volgende oefening')} onClick={() => go(1)}><ChevronRight aria-hidden="true" /></button>
         </nav>
       )}
-      {guide && <ExerciseGuide exercise={exercise} onClose={() => setGuide(false)} />}
+      {guide && <ExerciseGuide exercise={exercise} onClose={closeGuide} />}
     </main>
   );
 }

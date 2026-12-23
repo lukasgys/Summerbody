@@ -1,10 +1,11 @@
 import { ChevronRight } from 'lucide-react';
 import { midSentence, t } from '../i18n';
-import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { Choice, PlanFields, ProfileFields } from '../components/fields';
 import { LanguageChoice } from '../components/Language';
 import { ANDROID, askNotifications, isCancel, saveFile, shareText } from '../lib/native';
+import { useDialog, useLayer } from '../lib/back';
 import { currentWeek, DAYS } from '../lib/program';
 import { parseState } from '../lib/storage';
 import type { Theme } from '../lib/types';
@@ -13,11 +14,10 @@ import { summary } from './Nutrition';
 
 export function Settings() {
   const { state, today, todayKey, update, reset } = useStore();
-  const navigate = useNavigate();
   const [profile, setProfile] = useState(state.profile);
   const [plan, setPlan] = useState(state.plan);
   const [message, setMessage] = useState('');
-  const confirmDialog = useRef<HTMLDialogElement>(null);
+  const [confirm, openConfirm, closeConfirm] = useLayer<boolean>('confirm');
   const changed = JSON.stringify([profile, plan]) !== JSON.stringify([state.profile, state.plan]);
 
   const exportData = async () => {
@@ -100,19 +100,27 @@ export function Settings() {
         <button className="btn" onClick={exportData}>{ANDROID ? t('Maak een back-up') : t('Download een back-up')}</button>
         <label className="btn">{t('Zet een back-up terug')}<input className="sr-only" type="file" accept="application/json,.json" onChange={(e) => importData(e.target)} /></label>
         <button className="btn" onClick={share}>{t('Deel je voortgang')}</button>
-        <button className="btn danger" onClick={() => confirmDialog.current?.showModal()}>{t('Wis alles')}</button>
+        <button className="btn danger" onClick={() => openConfirm(true)}>{t('Wis alles')}</button>
       </div>
       <p role="status" className="status">{message}</p>
       <p className="legal"><Link to="/privacy">{t('Privacy')}</Link> <Link to="/terms">{t('Voorwaarden')}</Link></p>
 
-      <dialog ref={confirmDialog} aria-labelledby="wis">
-        <h2 id="wis">{t('Alles wissen?')}</h2>
-        <p>{t('Je schema, trainingen en metingen verdwijnen van dit toestel. Dit kun je niet ongedaan maken.')}</p>
-        <form method="dialog" className="btn-row">
-          <button className="btn">{t('Behoud mijn gegevens')}</button>
-          <button className="btn danger" onClick={() => { reset(); navigate('/setup'); }}>{t('Wis alles')}</button>
-        </form>
-      </dialog>
+      {confirm && <WipeDialog onClose={closeConfirm} onWipe={reset} />}
     </div>
+  );
+}
+
+/** Na het wissen brengt Layout je vanzelf naar het startscherm. */
+function WipeDialog({ onClose, onWipe }: { onClose: () => void; onWipe: () => void }) {
+  const { ref, close } = useDialog(onClose);
+  return (
+    <dialog ref={ref} aria-labelledby="wis" onCancel={(e) => { e.preventDefault(); close(); }} onClose={close}>
+      <h2 id="wis">{t('Alles wissen?')}</h2>
+      <p>{t('Je schema, trainingen en metingen verdwijnen van dit toestel. Dit kun je niet ongedaan maken.')}</p>
+      <div className="btn-row">
+        <button className="btn" onClick={close}>{t('Behoud mijn gegevens')}</button>
+        <button className="btn danger" onClick={onWipe}>{t('Wis alles')}</button>
+      </div>
+    </dialog>
   );
 }

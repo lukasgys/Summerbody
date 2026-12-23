@@ -1,7 +1,6 @@
 import { Apple, Dumbbell, LineChart, Settings, Sun } from 'lucide-react';
 import { t, td } from '../i18n';
-import { useEffect } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useStore } from '../store';
 
 const NAV = [
@@ -18,11 +17,6 @@ const PUBLIC = ['/privacy', '/terms'];
 export function Layout() {
   const { state, reset } = useStore();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
 
   if (!state.setupDone && !PUBLIC.includes(pathname.replace(/\/$/, ''))) return <Navigate to="/setup" replace />;
 
@@ -51,7 +45,7 @@ export function Layout() {
         {state.demo && (
           <div className="demo-bar">
             <p>{t('Je bekijkt voorbeeldgegevens.')}</p>
-            <button className="link" onClick={() => { reset(); navigate('/setup'); }}>{t('Eigen plan maken')}</button>
+            <button className="link" onClick={() => { reset(); }}>{t('Eigen plan maken')}</button>
           </div>
         )}
         <Outlet />

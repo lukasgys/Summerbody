@@ -1,8 +1,8 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { HOWTO } from '../data/howto';
 import { EASIER } from '../data/variants';
 import { pick, t, td } from '../i18n';
+import { useDialog } from '../lib/back';
 import type { Exercise } from '../lib/types';
 import { Figure } from './Figure';
 import { MovingFigure } from './MovingFigure';
@@ -16,28 +16,19 @@ export function ExerciseThumb({ name }: { name: string }) {
 
 /** Venster met de tekeningen en uitleg van één oefening. */
 export function ExerciseGuide({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    document.documentElement.classList.add('locked');
-    return () => {
-      document.documentElement.classList.remove('locked');
-      element.close();
-    };
-  }, []);
+  const { ref, close } = useDialog(onClose);
   const easier = EASIER[exercise.name];
 
   return (
     <dialog
-      ref={dialog} className="guide" aria-labelledby="uitleg"
-      onClose={onClose}
-      onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }}
+      ref={ref} className="guide" aria-labelledby="uitleg"
+      onCancel={(e) => { e.preventDefault(); close(); }} onClose={close}
+      onClick={(e) => { if (e.target === ref.current) close(); }}
     >
       <div className="guide-body">
         <div className="guide-head">
           <h2 id="uitleg" tabIndex={-1} autoFocus>{td(exercise.name)}</h2>
-          <button className="icon-btn" aria-label={t('Sluiten')} onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
+          <button className="icon-btn" aria-label={t('Sluiten')} onClick={close}><X aria-hidden="true" /></button>
         </div>
         {moveOf(exercise.name) && <MovingFigure key={exercise.name} name={exercise.name} />}
         <ol className="frames">

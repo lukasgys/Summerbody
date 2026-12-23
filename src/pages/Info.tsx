@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { LanguageSwitch } from '../components/Language';
 import { t } from '../i18n';
 import { privacy, terms } from '../i18n/legal';
+import { useReturn } from '../lib/back';
 import { useStore } from '../store';
 
 export function NotFound() {
@@ -18,10 +19,11 @@ const CONTACT = 'lukas.gys@hotmail.com';
 
 function Legal({ texts }: { texts: typeof privacy }) {
   const { state } = useStore();
+  const goBack = useReturn();
   const { title, blocks } = texts[state.lang];
   return (
     <article className="page narrow prose">
-      <Link className="back" to="/settings">{t('Terug naar instellingen')}</Link>
+      <Link className="back" to="/settings" onClick={(e) => { e.preventDefault(); goBack('/settings'); }}>{t('Terug naar instellingen')}</Link>
       <h1>{title}</h1>
       <LanguageSwitch />
       {blocks.map((block, i) => {

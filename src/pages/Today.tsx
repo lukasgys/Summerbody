@@ -7,8 +7,9 @@ import { SunHero } from '../components/SunHero';
 import { MoveWorkout } from '../components/MoveWorkout';
 import { workouts } from '../data/workouts';
 import { SLOTS, WATER_GOAL } from '../lib/nutrition';
+import { useLayer } from '../lib/back';
 import { levelOf, trainingOf } from '../lib/level';
-import type { DayKey, Exercise, Kind } from '../lib/types';
+import type { DayKey, Kind } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
 import {
   currentWeek, dateOf, dayKeyOf, dayName, DAYS, daysLeft, doneInWeek, estimateMinutes,
@@ -20,7 +21,7 @@ import { useStore } from '../store';
 export function Today() {
   const { state, today, todayKey, setWater, toggleMeal, update, moveWorkout } = useStore();
   const [moved, setMoved] = useState<DayKey | null>(null);
-  const [guide, setGuide] = useState<Exercise | null>(null);
+  const [guide, openGuide, closeGuide] = useLayer<string>('guide');
   const { plan, completions } = state;
   const week = currentWeek(plan, today);
   const day = dayKeyOf(today);
@@ -33,6 +34,7 @@ export function Today() {
   const training = !finished && days[day].planned;
   const done = isDone(completions, week, day);
   const { id, kind, exercises } = trainingOf(state, week, day);
+  const shown = exercises.find((e) => e.name === guide);
   const missed = DAYS.map((d) => d.key).find((key) => days[key].planned && !isDone(completions, week, key) && toDateKey(dateOf(plan, week, key)) < todayKey && toDateKey(dateOf(plan, week, key)) >= plan.startDate);
   const started = (state.sets[id] ?? []).some((n) => n > 0);
   const next = nextSession(plan, completions, today);
@@ -70,7 +72,7 @@ export function Today() {
               <ol className="preview">
                 {exercises.map((e) => (
                   <li key={e.name}>
-                    <button aria-haspopup="dialog" onClick={() => setGuide(e)}><ExerciseThumb name={e.name} /><span>{td(e.name)}</span><span>{e.sets} × {td(e.reps)}</span></button>
+                    <button aria-haspopup="dialog" onClick={() => openGuide(e.name)}><ExerciseThumb name={e.name} /><span>{td(e.name)}</span><span>{e.sets} × {td(e.reps)}</span></button>
                   </li>
                 ))}
               </ol>
@@ -153,7 +155,7 @@ export function Today() {
           <Link className="more" to="/nutrition">{t('Bekijk het voedingsplan')} <ChevronRight aria-hidden="true" /></Link>
         </section>
       </div>
-      {guide && <ExerciseGuide exercise={guide} onClose={() => setGuide(null)} />}
+      {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
     </>
   );
 }

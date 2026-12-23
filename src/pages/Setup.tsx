@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { FoodFields } from '../components/FoodFields';
 import { LanguageSwitch } from '../components/Language';
 import { Choice, PlanFields, ProfileFields } from '../components/fields';
 import { SunHero } from '../components/SunHero';
+import { useLayer } from '../lib/back';
 import { DAYS, toDateKey } from '../lib/program';
 import type { Kind } from '../lib/types';
 import { useStore } from '../store';
@@ -15,7 +16,13 @@ const START = { nieuw: -3, soms: 0, vaak: 2 };
 export function Setup() {
   const { state, today, update, startDemo } = useStore();
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
+  const { key } = useLocation();
+  // Na opnieuw laden zijn de antwoorden weg, dus dan begin je weer bij stap 1.
+  const [reached, setReached] = useState(1);
+  const [asked, openStep, previous] = useLayer<number>('step');
+  const step = Math.min(asked ?? 1, reached);
+  const next = (to: number) => { setReached(Math.max(reached, to)); openStep(to); };
+  const [finishedAt, setFinishedAt] = useState<string>();
   const [profile, setProfile] = useState(state.profile);
   const [plan, setPlan] = useState(state.plan);
   const [food, setFood] = useState(state.food);
@@ -27,13 +34,17 @@ export function Setup() {
     if (step > 1) heading.current?.focus();
   }, [step]);
 
+  // Eerst terug naar het begin en dan pas opslaan: zo kom je met de terugtoets nooit meer in deze vragen.
+  useEffect(() => {
+    if (finishedAt !== undefined && finishedAt !== key) finish();
+  }, [finishedAt, key]);
+
   if (state.setupDone) return <Navigate to="/" replace />;
 
-  const finish = () => {
+  function finish() {
     const startDate = toDateKey(today);
     update({ profile, food, lowImpact, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
-    navigate('/');
-  };
+  }
 
   return (
     <main className="setup">
@@ -41,10 +52,10 @@ export function Setup() {
       <div className="page narrow">
         <LanguageSwitch />
         {step === 1 ? (
-          <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
+          <form onSubmit={(e) => { e.preventDefault(); next(2); }}>
             <div className="demo-offer">
               <p>{t('Eerst even rondkijken? Open de app met voorbeeldgegevens uit week 5.')}</p>
-              <button type="button" className="btn" onClick={() => { startDemo(); navigate('/'); }}>{t('Bekijk het voorbeeld')}</button>
+              <button type="button" className="btn" onClick={() => { startDemo(); }}>{t('Bekijk het voorbeeld')}</button>
             </div>
             <h2>{t('Over jou')}</h2>
             <p className="muted">{t('Hiermee berekenen we hoeveel je per dag nodig hebt. Alles blijft op dit toestel.')}</p>
@@ -52,17 +63,17 @@ export function Setup() {
             <button className="btn primary wide">{t('Verder naar eten')}</button>
           </form>
         ) : step === 2 ? (
-          <form key="eten" onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
+          <form key="eten" onSubmit={(e) => { e.preventDefault(); next(3); }}>
             <h2 ref={heading} tabIndex={-1}>{t('Wat eet je?')}</h2>
             <p className="muted">{t('Niets hiervan is verplicht. Je past het later aan bij Voeding.')}</p>
             <FoodFields value={food} onChange={setFood} />
             <div className="btn-row">
-              <button type="button" className="btn" onClick={() => setStep(1)}>{t('Terug')}</button>
+              <button type="button" className="btn" onClick={previous}>{t('Terug')}</button>
               <button className="btn primary">{t('Kies je trainingsdagen')}</button>
             </div>
           </form>
         ) : (
-          <form key="schema" onSubmit={(e) => { e.preventDefault(); finish(); }}>
+          <form key="schema" onSubmit={(e) => { e.preventDefault(); setFinishedAt(key); navigate(1 - step); }}>
             <h2 ref={heading} tabIndex={-1}>{t('Je schema')}</h2>
             <p className="muted">{t('Laat zeker één rustdag per week. Spieren groeien tussen de trainingen door.')}</p>
             <PlanFields value={plan} onChange={setPlan} />
@@ -79,7 +90,7 @@ export function Setup() {
             <label className="check"><input type="checkbox" checked={lowImpact} onChange={(e) => setLowImpact(e.target.checked)} /> {t('Oefeningen zonder springen, beter voor knieën en buren')}</label>
             <p className="notice">{t('Heb je een blessure of een aandoening? Overleg dan eerst met je huisarts.')}</p>
             <div className="btn-row">
-              <button type="button" className="btn" onClick={() => setStep(2)}>{t('Terug')}</button>
+              <button type="button" className="btn" onClick={previous}>{t('Terug')}</button>
               <button className="btn primary">{t('Start mijn programma')}</button>
             </div>
           </form>

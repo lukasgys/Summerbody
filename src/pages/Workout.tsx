@@ -8,9 +8,10 @@ import { MoveWorkout } from '../components/MoveWorkout';
 import { RestTimer, unlockAudio } from '../components/RestTimer';
 import { EASIER } from '../data/variants';
 import { workouts } from '../data/workouts';
+import { useLayer, useReturn } from '../lib/back';
 import { trainingOf } from '../lib/level';
 import { currentWeek, dayName, estimateMinutes } from '../lib/program';
-import type { DayKey, Exercise } from '../lib/types';
+import type { DayKey } from '../lib/types';
 import { useStore } from '../store';
 import { NotFound } from './Info';
 
@@ -19,7 +20,8 @@ export function WorkoutPage() {
   const navigate = useNavigate();
   const { state, today, setSets, toggleWorkout } = useStore();
   const [timer, setTimer] = useState<{ id: number; seconds: number; next: string } | null>(null);
-  const [guide, setGuide] = useState<Exercise | null>(null);
+  const [guide, setGuide, closeGuide] = useLayer<string>('guide');
+  const goBack = useReturn();
   const closeTimer = useCallback(() => setTimer(null), []);
 
   const week = params.week ? Number(params.week) : currentWeek(state.plan, today);
@@ -33,6 +35,7 @@ export function WorkoutPage() {
   const totalSets = exercises.reduce((n, e) => n + e.sets, 0);
   const doneSets = exercises.reduce((n, e, i) => n + Math.min(e.sets, sets[i] ?? 0), 0);
   const done = completion !== undefined;
+  const shown = exercises.find((e) => e.name === guide);
   const active = exercises.findIndex((e, i) => (sets[i] ?? 0) < e.sets);
 
   const finishSet = (index: number) => {
@@ -47,7 +50,7 @@ export function WorkoutPage() {
 
   return (
     <div className="page workout">
-      <Link className="back" to="/workouts"><ArrowLeft aria-hidden="true" /> {t('Workouts')}</Link>
+      <Link className="back" to="/workouts" onClick={(e) => { e.preventDefault(); goBack('/workouts'); }}><ArrowLeft aria-hidden="true" /> {t('Workouts')}</Link>
       <header>
         <h1>{td(workouts[kind].title)}</h1>
         <p>{t('{day}, week {week}. Ongeveer {min} minuten.', { day: dayName(day), week, min: estimateMinutes(exercises) })}</p>
@@ -78,7 +81,7 @@ export function WorkoutPage() {
             <li key={e.name} className={`${ready ? 'ready' : ''} ${i === active ? 'active' : ''}`}>
               <div className="ex-head">
                 <div>
-                  <h2><button aria-haspopup="dialog" onClick={() => setGuide(e)}>{td(e.name)}</button>{ready && <Check aria-label={t('Klaar')} />}</h2>
+                  <h2><button aria-haspopup="dialog" onClick={() => setGuide(e.name)}>{td(e.name)}</button>{ready && <Check aria-label={t('Klaar')} />}</h2>
                   <p className="ex-meta">
                     {e.sets === 1 ? t('1 keer {reps}', { reps: td(e.reps) }) : t('{n} sets van {reps}', { n: e.sets, reps: td(e.reps) })}
                     {e.rest > 0 && t(', {n} sec rust', { n: e.rest })}
@@ -120,7 +123,7 @@ export function WorkoutPage() {
       <button className="btn wide" onClick={() => { closeTimer(); toggleWorkout(week, day, asked); }}>
         {done ? t('Maak deze workout weer open') : t('Markeer de hele workout als klaar')}
       </button>
-      {guide && <ExerciseGuide exercise={guide} onClose={() => setGuide(null)} />}
+      {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
       {timer && <RestTimer key={timer.id} seconds={timer.seconds} next={timer.next} onClose={closeTimer} />}
     </div>
   );

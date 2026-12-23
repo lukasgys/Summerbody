@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { t, td, type Key } from '../i18n';
-import { Link, useNavigate } from 'react-router';
+import { useReturn } from '../lib/back';
+import { Link } from 'react-router';
 import { AllergyNotice, FoodFields, FoodPicker } from '../components/FoodFields';
 import { Choice, Range } from '../components/fields';
 import { adapt, isBlocked, plate, portionFactor, weekMenu } from '../lib/meals';
@@ -13,14 +14,14 @@ import { useStore } from '../store';
 
 export function FoodPreferences() {
   const { state, update } = useStore();
-  const navigate = useNavigate();
+  const goBack = useReturn();
   const [food, setFood] = useState(state.food);
   const favorites = recipes.filter((r) => r.id in food.liked).flatMap((r) => adapt(r, food) ?? []);
   return (
     <div className="page narrow">
-      <Link className="back" to="/nutrition">{t('Terug naar voeding')}</Link>
+      <Link className="back" to="/nutrition" onClick={(e) => { e.preventDefault(); goBack('/nutrition'); }}>{t('Terug naar voeding')}</Link>
       <h1>{t('Allergieën en voorkeuren')}</h1>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); update({ food }); navigate('/nutrition'); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); update({ food }); goBack('/nutrition'); }}>
         <FoodFields value={food} onChange={setFood} />
         <fieldset className="picker">
           <legend>{t('Favoriete gerechten')}</legend>
@@ -34,7 +35,7 @@ export function FoodPreferences() {
           )}
         </fieldset>
         <div className="save-bar">
-          <button type="button" className="btn" onClick={() => navigate('/nutrition')}>{t('Annuleer')}</button>
+          <button type="button" className="btn" onClick={() => goBack('/nutrition')}>{t('Annuleer')}</button>
           <button className="btn primary">{t('Pas mijn menu aan')}</button>
         </div>
       </form>
@@ -51,7 +52,7 @@ const FEATURES: Key[] = [
 
 export function CustomPlanPage() {
   const { state, today, update } = useStore();
-  const navigate = useNavigate();
+  const goBack = useReturn();
   const [plan, setPlan] = useState<CustomPlan>(state.custom);
   const set = (patch: Partial<CustomPlan>) => setPlan({ ...plan, ...patch });
 
@@ -63,12 +64,12 @@ export function CustomPlanPage() {
 
   const save = () => {
     update({ custom: { ...plan, on: true } });
-    navigate('/nutrition');
+    goBack('/nutrition');
   };
 
   return (
     <div className="page narrow">
-      <Link className="back" to="/nutrition">{t('Terug naar voeding')}</Link>
+      <Link className="back" to="/nutrition" onClick={(e) => { e.preventDefault(); goBack('/nutrition'); }}>{t('Terug naar voeding')}</Link>
       <h1>{t('Eigen voedings\u00adschema')}</h1>
       <p className="lead">{t('Een weekschema met wat jij graag eet. Je allergieën en voorkeuren tellen altijd mee.')}</p>
 
@@ -99,7 +100,7 @@ export function CustomPlanPage() {
         </section>
         {state.food.avoid.length > 0 && <AllergyNotice />}
         <div className="btn-row">
-          {state.custom.on && <button type="button" className="btn" onClick={() => { update({ custom: { ...plan, on: false } }); navigate('/nutrition'); }}>{t('Gebruik het gewone menu')}</button>}
+          {state.custom.on && <button type="button" className="btn" onClick={() => { update({ custom: { ...plan, on: false } }); goBack('/nutrition'); }}>{t('Gebruik het gewone menu')}</button>}
           <button className="btn primary">{t('Gebruik dit schema')}</button>
         </div>
       </form>

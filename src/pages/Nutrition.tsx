@@ -3,6 +3,7 @@ import { locale, t, td } from '../i18n';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ALLERGENS } from '../data/foods';
+import { useLayer, usePlace } from '../lib/back';
 import { DIETS, isBlocked, options, shoppingList, slotsFor, swapKey, type WeekMenu } from '../lib/meals';
 import { GOALS, SLOTS, TIP_FOODS, TIPS } from '../lib/nutrition';
 import { dayKeyOf, dayName, DAYS } from '../lib/program';
@@ -24,8 +25,8 @@ export function summary(food: FoodPrefs): string {
 export function Nutrition() {
   const { state, today, todayKey, toggleMeal, update } = useStore();
   const current = dayKeyOf(today);
-  const [day, setDay] = useState<DayKey>(current);
-  const [view, setView] = useState<'menu' | 'list'>('menu');
+  const [day, setDay] = usePlace<DayKey>('day', current);
+  const [list, openList, closeList] = useLayer<boolean>('list');
   const { target, week, plates, monday, isCustom } = useMenu(day);
   const { food, custom } = state;
   const eaten = state.meals[todayKey] ?? [];
@@ -73,11 +74,11 @@ export function Nutrition() {
       </section>
 
       <div className="tabs" role="group" aria-label={t('Weergave')}>
-        <button aria-pressed={view === 'menu'} onClick={() => setView('menu')}>{t('Menu per dag')}</button>
-        <button aria-pressed={view === 'list'} onClick={() => setView('list')}>{t('Boodschappen')}</button>
+        <button aria-pressed={!list} onClick={() => list && closeList()}>{t('Menu per dag')}</button>
+        <button aria-pressed={!!list} onClick={() => list || openList(true)}>{t('Boodschappen')}</button>
       </div>
 
-      {view === 'menu' ? (
+      {!list ? (
         <>
           <div className="day-tabs" role="group" aria-label={t('Kies een dag')}>
             {DAYS.map((d) => (
