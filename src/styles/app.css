@@ -158,6 +158,40 @@ main:focus, h2:focus { outline: none; }
 .gepland .mark { border-color: var(--sea); }
 .gemist .mark { border: 2px dashed var(--soft); }
 .rust .mark::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--line); }
+.streak-link { display: flex; align-items: center; gap: 0.6rem; min-height: 3.25rem; margin-top: 0.75rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-decoration: none; }
+.streak-link:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.streak-link strong { flex: 1; font-weight: 650; }
+.streak-link span { color: var(--soft); }
+.streak-link > svg:first-child, .reward svg { color: #e0660c; }
+[data-theme='dark'] .streak-link > svg:first-child, [data-theme='dark'] .reward svg { color: var(--sun); }
+
+/* Reeks en credits */
+.streak > section + section { margin-top: 2.25rem; }
+.streak .back { margin-bottom: -0.75rem; }
+.streak h2 + p { margin-top: 0.35rem; }
+.streak-now { font-size: 1.25rem; font-weight: 650; }
+.streak-now strong { margin-right: 0.35rem; font: 800 4.5rem/1 var(--display); font-stretch: 125%; }
+.streak .btn { margin-top: 1rem; }
+.rescue h2 { font-size: 1.125rem; }
+.rescue p + p { margin-top: 0.5rem; }
+.days { margin-top: 0.75rem; }
+.days li:nth-child(n + 8) > span:first-child { display: none; }
+.days .mark svg { width: 1.1rem; height: 1.1rem; }
+.done .mark { background: var(--sun); color: #123047; }
+.open .mark { border-color: var(--sea); }
+.missed .mark { border: 2px dashed var(--soft); }
+.rest .mark { border-color: var(--sun); }
+.rest .mark::after, .later .mark::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--sun); }
+.later .mark::after { background: var(--line); }
+.freeze .mark { background: var(--sea); color: var(--page); }
+.pause .mark { background: var(--tint); color: var(--soft); }
+.shop-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; margin-top: 1rem; padding: 0.9rem 0; border-block: 1px solid var(--line); }
+.shop-row > svg { width: 1.75rem; height: 1.75rem; color: var(--sea); }
+.shop-row .btn { margin-top: 0; white-space: nowrap; }
+@media (max-width: 24rem) { .shop-row .btn { grid-column: 2; justify-self: start; margin-top: 0.5rem; } }
+.shop-row .btn:disabled { border-color: var(--line); color: var(--soft); background: none; }
+.reward { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.reward span { color: var(--soft); }
 .water { display: flex; align-items: center; gap: 0.75rem; }
 .water-done { display: flex; gap: 0.7rem; align-items: flex-start; margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 0.5rem; background: var(--tint); }
 .water-done svg { flex: none; width: 1.4rem; height: 1.4rem; color: var(--good); }
@@ -168,6 +202,33 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sea); width: 1
 .meal-checks label, .shopping label { display: flex; align-items: center; gap: 0.85rem; min-height: 3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .meal-checks span { display: grid; }
 .meal-checks small { color: var(--soft); }
+
+/* Trofeeën */
+.trophies > section { margin-top: 2.25rem; }
+.trophies .section-head { flex-wrap: nowrap; align-items: baseline; }
+.trophies .section-head strong { font: 800 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.medal { display: block; width: 100%; aspect-ratio: 1; }
+.medal text { font-family: var(--display); font-weight: 800; font-stretch: 100%; letter-spacing: -0.03em; }
+.medal.open { color: var(--soft); }
+.medal-track { fill: none; stroke: var(--line); stroke-width: 3; }
+.medal-track.thin { stroke-width: 1; }
+.medal-progress { fill: none; stroke: var(--sun); stroke-width: 4; }
+.medals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; max-width: 26rem; margin-top: 0.9rem; }
+.trophies > .next-trophy { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: 1rem; }
+.next-trophy h2 { margin: 0.15rem 0 0.4rem; font-size: 1.5rem; }
+.trophies .next-trophy > div { min-width: 0; }
+@media (max-width: 24rem) { .trophies > .next-trophy { grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; } .next-trophy h2 { font-size: 1.25rem; } }
+.next-trophy + .muted { margin-top: 1.5rem; }
+.trophy-link, .new-trophy { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; padding: 0.75rem 0; border-block: 1px solid var(--line); text-decoration: none; }
+.trophy-link > span:nth-child(2) { flex: 1; }
+.trophy-link strong, .new-trophy strong { display: block; font-weight: 650; }
+.trophy-link small { color: var(--soft); font-size: 0.9375rem; }
+.trophy-link:hover strong, .new-trophy:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.trophy-row { display: flex; }
+.trophy-row .medal { width: 3.25rem; }
+.trophy-row .medal + .medal { margin-left: -0.9rem; }
+.new-trophy .medal { flex: none; width: 5rem; }
+.new-trophy strong { font: 800 1.25rem/1.2 var(--display); font-stretch: 125%; }
 
 /* Taalkeuze */
 .lang-switch { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
@@ -271,6 +332,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sea); width: 1
 .number { font: 800 clamp(5rem, min(34vw, 19dvh), 9.5rem)/1 var(--display); font-stretch: 100%; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; text-align: center; }
 .number.countdown { font-size: clamp(4rem, min(26vw, 16dvh), 7rem); margin-top: 0.4rem; }
 .goal { min-height: 1.5rem; margin-bottom: 0.9rem; color: #d5e8f1; font-size: 1.0625rem; text-align: center; }
+.count ~ .btn-row .btn { white-space: nowrap; }
+@media (max-width: 24rem) { .count ~ .btn-row .btn { padding-inline: 0.4rem; font-size: 1rem; } }
+.pace { display: flex; justify-content: space-between; gap: 1rem; margin: -0.5rem 0 0.4rem; color: #d5e8f1; }
+.pace .bare { gap: 0.5rem; }
+@media (max-height: 40rem) { .work:has(.pace) .number { font-size: 4rem; } .work:has(.pace) .goal { margin-bottom: 0.6rem; } .work:has(.pace) { padding-top: 0.4rem; } }
+.no-voice { margin-top: 0.75rem; }
 .work .bar { margin: 0.75rem 0 1.25rem; height: 0.5rem; }
 .work-done { padding: 1.5rem 0; font: 800 1.75rem/1.2 var(--display); }
 .training .btn { gap: 0.5rem; }
@@ -445,6 +512,17 @@ legend { padding: 0; margin-bottom: 0.6rem; font-weight: 650; }
 .easier summary { display: inline-flex; min-height: 2.75rem; align-items: center; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .steps { list-style: decimal; padding-left: 1.4rem; max-width: 60ch; }
 .steps li { padding: 0 0 0.35rem 0.2rem !important; border: 0 !important; }
+.shop > * + * { margin-top: 1rem; }
+.shop-ask > * + * { margin-top: 0.75rem; }
+.shop-ask .btn-row { margin-top: 1.25rem; }
+.persons, .persons > div, .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.persons output { min-width: 1.5rem; font: 800 1.5rem/1 var(--display); text-align: center; }
+.persons > span { font-weight: 650; }
+.shop-head { margin-top: 1.5rem !important; }
+.shop-head .btn { gap: 0.5rem; flex: none; white-space: nowrap; }
+.shop > .status:empty { display: none; }
+.shop > .btn.wide { margin-top: 2rem; }
+.shopping span small { margin-left: 0.6rem; color: var(--soft); font-size: 0.9375rem; }
 .aisle { margin-top: 1.5rem; }
 .aisle h2 { font: 650 1.0625rem/1.3 var(--body); letter-spacing: 0; }
 .aisle .shopping { margin-top: 0.25rem; }

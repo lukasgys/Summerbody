@@ -178,21 +178,6 @@ export function sessions(plan: Plan): Session[] {
   return list;
 }
 
-/**
- * Reeks van geplande trainingen op rij die gedaan zijn. Rustdagen breken de
- * reeks niet, en de training van vandaag telt pas mee als ze klaar is.
- */
-export function streak(plan: Plan, completions: Completion[], today: Date): number {
-  const todayKey = toDateKey(today);
-  let count = 0;
-  for (const session of sessions(plan).reverse()) {
-    const key = toDateKey(session.date);
-    if (isDone(completions, session.week, session.day)) count++;
-    else if (key < todayKey) break;
-  }
-  return count;
-}
-
 /** De eerste training vanaf vandaag die nog niet gedaan is. */
 export function nextSession(plan: Plan, completions: Completion[], today: Date): Session | undefined {
   const todayKey = toDateKey(today);

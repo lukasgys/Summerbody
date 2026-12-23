@@ -7,7 +7,7 @@ import { useStore } from '../store';
 export function FeelChoice({ completion }: { completion: Completion }) {
   const { setFeel } = useStore();
   const { week, day, kind, feel, level = 0 } = completion;
-  if (kind === 'sunday') return null;
+  if (kind === 'sunday' || completion.short) return null;
   const options: [Feel, string][] = [['easy', t('Te makkelijk')], ['good', t('Goed')], ['hard', t('Te zwaar')]];
   const next = nextLevel(completion);
   const answer =

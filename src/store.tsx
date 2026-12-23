@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setLang, t } from './i18n';
-import { schedule, toDateKey, workoutId } from './lib/program';
+import { DAYS, schedule, toDateKey, workoutId } from './lib/program';
 import { WATER_GOAL } from './lib/nutrition';
-import { trainingOf } from './lib/level';
-import { MAX_GAP } from './lib/log';
+import { levelOf, trainingOf } from './lib/level';
+import { pastOf } from './lib/trophies';
+import { buyFreeze, carryGame, creditsFor, rescueStreak, setSick, settle } from './lib/streak';
+import { archive, MAX_GAP } from './lib/log';
 import { syncBars, syncReminders } from './lib/native';
+import { remindersOf } from './lib/reminders';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
 import type { AppState, DayKey, Feel, Kind, MealSlot, Measurement } from './lib/types';
 
@@ -17,11 +20,17 @@ interface Store {
   setSets: (week: number, day: DayKey, exercise: number, done: number, kind?: Kind, reps?: number, seconds?: number) => void;
   swapExercise: (week: number, day: DayKey, exercise: number, name: string, kind?: Kind) => void;
   toggleWorkout: (week: number, day: DayKey, kind?: Kind) => void;
+  /** Kies de korte versie van vijf minuten, of toch de hele training. */
+  setShort: (week: number, day: DayKey, on: boolean) => void;
   setFeel: (week: number, day: DayKey, feel: Feel) => void;
   moveWorkout: (week: number, day: DayKey, to: DayKey) => void;
   setWater: (glasses: number) => void;
   toggleMeal: (slot: MealSlot) => void;
   addMeasurement: (m: Measurement) => void;
+  buyFreeze: () => void;
+  rescueStreak: () => void;
+  setSick: (on: boolean) => void;
+  newProgram: () => void;
   startDemo: () => void;
   reset: () => void;
 }
@@ -47,17 +56,20 @@ function useToday() {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   // Meteen uit de opslag lezen: anders ziet een terugkerende gebruiker eerst de setup.
-  const [state, setState] = useState<AppState>(loadState);
+  const [saved, setState] = useState<AppState>(loadState);
+  const today = useToday();
+  // Voorbije dagen en ingehaalde trainingen meteen bijschrijven, zodat de reeks altijd klopt.
+  const state = useMemo(() => settle(saved, today), [saved, today]);
+  if (state !== saved) setState(state);
   // Voor het tekenen, zodat elk onderdeel meteen de juiste taal gebruikt.
   setLang(state.lang);
-  const today = useToday();
   const todayKey = toDateKey(today);
 
   useEffect(() => saveState(state), [state]);
-  const { reminder, plan, setupDone, demo } = state;
+  const { reminder, evening, plan, completions, setupDone, demo } = state;
   useEffect(() => {
-    syncReminders(setupDone && !demo ? reminder : null, plan, today);
-  }, [reminder, plan, setupDone, demo, today, state.lang]);
+    syncReminders(remindersOf(state, new Date()));
+  }, [reminder, evening, plan, completions, state.game.sick, setupDone, demo, today, state.lang]);
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
     syncBars(state.theme);
@@ -76,10 +88,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update: (patch) => setState((s) => ({ ...s, ...patch })),
       setSets: (week, day, exercise, done, asked, reps = 0, seconds = 0) =>
         setState((s) => {
-          const { id, kind, level, exercises, completion } = trainingOf(s, week, day, asked);
+          const { id, kind, level, exercises, short } = trainingOf(s, week, day, asked);
+          const found = s.completions.find((c) => c.week === week && c.day === day);
           const row = exercises.map((_, i) => (i === exercise ? done : (s.sets[id]?.[i] ?? 0)));
           const complete = exercises.every((e, i) => row[i] >= e.sets);
-          const others = s.completions.filter((c) => c !== completion);
+          const others = s.completions.filter((c) => c !== found);
+          // Wie na de korte versie verdergaat, houdt wat al gedaan was.
+          const keep = found?.short && !short ? found : undefined;
+          const earned = Math.max(creditsFor(exercises, row, complete && !short), keep ? (s.game.earned[id] ?? 0) : 0);
           const { name } = exercises[exercise];
           const old = s.log[id] ?? { date: todayKey, time: 0, sets: {} };
           const before = old.sets[name] ?? [];
@@ -89,20 +105,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...s,
             log: { ...s.log, [id]: { date: todayKey, time: old.time + Math.min(MAX_GAP, seconds), sets: { ...old.sets, [name]: counts } } },
             sets: { ...s.sets, [id]: row },
-            completions: complete ? [...others, completion ?? { week, day, date: todayKey, kind, level }] : others,
+            game: { ...s.game, earned: { ...s.game.earned, [id]: earned } },
+            completions: complete ? [...others, found && !keep ? found : { week, day, date: keep?.date ?? todayKey, kind, level, ...(short && { short }) }] : keep ? s.completions : others,
           };
         }),
       toggleWorkout: (week, day, asked) =>
         setState((s) => {
-          const { id, kind, level, exercises, completion } = trainingOf(s, week, day, asked);
+          const { id, kind, level, completion } = trainingOf(s, week, day, asked);
+          const others = s.completions.filter((c) => c.week !== week || c.day !== day);
+          const { [id]: _earned, ...earned } = s.game.earned;
+          const short = s.short.filter((x) => x !== id);
+          // Alles aanvinken betekent de hele training, ook als de korte versie gekozen was.
+          const { exercises } = trainingOf({ ...s, short }, week, day, asked);
           const { [id]: _, ...rest } = s.sets;
           const { [id]: _log, ...log } = s.log;
           return completion
-            ? { ...s, sets: rest, log, completions: s.completions.filter((c) => c !== completion) }
+            ? { ...s, sets: rest, log, short, game: { ...s.game, earned }, completions: others }
             : {
                 ...s,
                 sets: { ...s.sets, [id]: exercises.map((e) => e.sets) },
-                completions: [...s.completions, { week, day, date: todayKey, kind, level }],
+                short,
+                game: { ...s.game, earned: { ...earned, [id]: creditsFor(exercises, exercises.map((e) => e.sets), true) } },
+                completions: [...others, { week, day, date: todayKey, kind, level }],
               };
         }),
       swapExercise: (week, day, exercise, name, asked) =>
@@ -111,6 +135,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const from = exercises[exercise].original ?? exercises[exercise].name;
           const { [from]: _, ...rest } = s.swaps[id] ?? {};
           return { ...s, swaps: { ...s.swaps, [id]: name === from ? rest : { ...rest, [from]: name } } };
+        }),
+      setShort: (week, day, on) =>
+        setState((s) => {
+          const { id } = trainingOf(s, week, day);
+          const others = s.short.filter((x) => x !== id);
+          return { ...s, short: on ? [...others, id] : others };
         }),
       setFeel: (week, day, feel) =>
         setState((s) => ({ ...s, completions: s.completions.map((c) => (c.week === week && c.day === day ? { ...c, feel } : c)) })),
@@ -130,6 +160,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             sets: carry(s.sets),
             log: carry(s.log),
             swaps: carry(s.swaps),
+            short: s.short.map((x) => (x === was ? next : x)),
+            game: { ...s.game, earned: carry(s.game.earned) },
           };
         }),
       setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.min(WATER_GOAL, Math.max(0, glasses)) } })),
@@ -144,6 +176,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           measurements: [...s.measurements.filter((x) => x.date !== m.date), m].sort((a, b) => a.date.localeCompare(b.date)),
           profile: m.weight ? { ...s.profile, weight: m.weight } : s.profile,
+        })),
+      buyFreeze: () => setState(buyFreeze),
+      rescueStreak: () => setState((s) => rescueStreak(s, today)),
+      setSick: (on) => setState((s) => setSick(s, today, on)),
+      newProgram: () =>
+        setState((s) => ({
+          ...s,
+          plan: { ...s.plan, startDate: todayKey, moves: [] },
+          levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, levelOf(s, d.key)])),
+          completions: [], sets: {}, swaps: {}, short: [], log: archive(s.log, s.plan.startDate), game: { ...carryGame(s.game), past: pastOf(s) },
         })),
       startDemo: () => setState((s) => demoState(new Date(), s.theme, s.lang)),
       reset: () => setState((s) => ({ ...defaultState(), theme: s.theme, lang: s.lang })),

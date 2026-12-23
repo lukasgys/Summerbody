@@ -7,6 +7,7 @@ import { Choice, PlanFields, ProfileFields } from '../components/fields';
 import { Figure } from '../components/Figure';
 import { SunHero } from '../components/Scene';
 import { useLayer } from '../lib/back';
+import { ANDROID, askNotifications } from '../lib/native';
 import { DAYS, toDateKey } from '../lib/program';
 import type { Kind } from '../lib/types';
 import { useStore } from '../store';
@@ -28,6 +29,7 @@ export function Setup() {
   const [plan, setPlan] = useState(state.plan);
   const [food, setFood] = useState(state.food);
   const [lowImpact, setLowImpact] = useState(state.lowImpact);
+  const [remind, setRemind] = useState(false);
   const [start, setStart] = useState<keyof typeof START>('soms');
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -44,7 +46,7 @@ export function Setup() {
 
   function finish() {
     const startDate = toDateKey(today);
-    update({ profile, food, lowImpact, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
+    update({ profile, food, lowImpact, reminder: remind ? '18:00' : null, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
   }
 
   return (
@@ -92,6 +94,7 @@ export function Setup() {
               onChange={setStart}
             />
             <label className="check"><input type="checkbox" checked={lowImpact} onChange={(e) => setLowImpact(e.target.checked)} /> {t('Oefeningen zonder springen, beter voor knieën en buren')}</label>
+            {ANDROID && <label className="check"><input type="checkbox" checked={remind} onChange={async (e) => setRemind(e.target.checked && (await askNotifications()))} /> {t('Herinner me op trainingsdagen')}</label>}
             <p className="notice">{t('Heb je een blessure of een aandoening? Overleg dan eerst met je huisarts.')}</p>
             <div className="btn-row">
               <button type="button" className="btn" onClick={previous}>{t('Terug')}</button>

@@ -33,7 +33,7 @@ export function Layout() {
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) => (isActive || (to === '/workouts' && pathname.startsWith('/workout')) || (to === '/nutrition' && FOOD.includes(pathname)) ? 'active' : '')}
+              className={({ isActive }) => (isActive || (to === '/' && pathname === '/reeks') || (to === '/progress' && pathname === '/trofeeen') || (to === '/workouts' && pathname.startsWith('/workout')) || (to === '/nutrition' && FOOD.includes(pathname)) ? 'active' : '')}
             >
               <Icon aria-hidden="true" />
               <span>{td(label)}</span>

@@ -44,19 +44,28 @@ export interface Training {
   kind: Kind;
   level: number;
   exercises: Exercise[];
+  /** Leeg zolang er nog iets te doen is, ook als de korte versie al gedaan is. */
   completion?: Completion;
+  /** Alleen de korte versie. */
+  short: boolean;
 }
+
+/** Vijf minuten: twee sets van de eerste twee oefeningen en één van de derde. */
+const shorten = (exercises: Exercise[]) => exercises.slice(0, 3).map((e, i) => ({ ...e, sets: i < 2 ? 2 : 1, rest: Math.min(30, e.rest) }));
 
 /** Alles over de training van één dag: welke het is, op welk niveau en met welke oefeningen. */
 export function trainingOf(state: AppState, week: number, day: DayKey, asked?: Kind): Training {
-  const completion = state.completions.find((c) => c.week === week && c.day === day);
-  const kind = completion?.kind ?? asked ?? schedule(state.plan, week)[day].kind;
-  const level = completion ? (completion.level ?? 0) : levelOf(state, kind);
+  const found = state.completions.find((c) => c.week === week && c.day === day);
+  const kind = found?.kind ?? asked ?? schedule(state.plan, week)[day].kind;
+  const level = found ? (found.level ?? 0) : levelOf(state, kind);
   const id = workoutId(week, day, kind);
-  const exercises = applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact)
+  const short = state.short.includes(id);
+  const all = applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact)
     .map((e) => swapIn(e, state.swaps[id]?.[e.name]))
     .map((e) => ({ ...e, reps: repsAt(e, kind, level) }));
-  return { id, kind, level, exercises, completion };
+  // Na de korte versie kan iemand toch verdergaan: dan staat de training weer open.
+  const completion = found?.short && !short ? undefined : found;
+  return { id, kind, level, exercises: short ? shorten(all) : all, completion, short };
 }
 
 /** Hoelang een oefening op tijd duurt, of niets als je herhalingen telt. */

@@ -15,7 +15,7 @@ export const targetOf = (reps: string) => Number(reps.match(/\d+/)?.[0] ?? 0);
 /** Bij "40 (20 per been)" telt elke stap één keer per been. */
 export const stepOf = (reps: string) => (/\(/.test(reps) ? 2 : 1);
 /** "12 per been" zijn 24 herhalingen. */
-const sidesOf = (reps: string) => (/^\d+(-\d+)? per/.test(reps) ? 2 : 1);
+export const sidesOf = (reps: string) => (/^\d+(-\d+)? per/.test(reps) ? 2 : 1);
 
 /** Bij een nieuw programma beginnen de weken opnieuw. De oude trainingen krijgen een eigen naam, zodat je records blijven. */
 export const archive = (log: AppState['log'], startDate: string): AppState['log'] =>

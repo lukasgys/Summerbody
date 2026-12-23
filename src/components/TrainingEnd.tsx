@@ -1,5 +1,6 @@
-import { Share2 } from 'lucide-react';
+import { Flame, Share2 } from 'lucide-react';
 import { useState, type RefObject } from 'react';
+import { Link } from 'react-router';
 import { workouts } from '../data/workouts';
 import { workOf } from '../data/muscles';
 import { poses } from '../data/poses';
@@ -9,7 +10,11 @@ import type { Training } from '../lib/level';
 import { newRecord, totals } from '../lib/log';
 import { isCancel, shareText } from '../lib/native';
 import { doneInWeek } from '../lib/program';
+import { streakOf } from '../lib/streak';
+import { freshTrophies } from '../lib/trophies';
+import { trophyName } from '../pages/Trophies';
 import { useStore } from '../store';
+import { Medal } from './Medal';
 import { FeelChoice } from './FeelChoice';
 import { Figure } from './Figure';
 import { Sea } from './Scene';
@@ -20,11 +25,14 @@ const RAYS = Array.from({ length: 18 }, (_, i) => {
 }).join('');
 
 /** De zon staat hoog: wat je deed, en hoe het voelde. */
-export function TrainingEnd({ week, training, heading }: { week: number; training: Training; heading: RefObject<HTMLHeadingElement> }) {
-  const { state } = useStore();
+export function TrainingEnd({ week, training, heading, onMore }: { week: number; training: Training; heading: RefObject<HTMLHeadingElement>; onMore: () => void }) {
+  const { state, today, todayKey } = useStore();
   const [copied, setCopied] = useState(false);
   const goBack = useReturn();
-  const { id, kind, exercises, completion } = training;
+  const { id, kind, exercises, completion, short } = training;
+  const row = streakOf(state, today).now;
+  const credits = state.game.earned[id] ?? 0;
+  const fresh = completion?.date === todayKey ? freshTrophies(state, today, id) : [];
   const { sets, reps, minutes } = totals(state.log[id], exercises, state.sets[id] ?? []);
   const record = newRecord(state, id, exercises);
   const title = td(workouts[kind].title);
@@ -60,6 +68,11 @@ export function TrainingEnd({ week, training, heading }: { week: number; trainin
           <div><dt>{t('sets')}</dt><dd>{sets}</dd></div>
           {reps > 0 && <div><dt>{t('herhalingen')}</dt><dd>{reps}</dd></div>}
         </dl>
+        <p className="reward"><Flame aria-hidden="true" /><strong>{t('+{n} credits', { n: credits })}</strong>{row > 0 && <span>{row === 1 ? t('1 dag op rij') : t('{n} dagen op rij', { n: row })}</span>}</p>
+        {fresh.map((x) => (
+          <Link key={x.series + x.tier} className="new-trophy" to="/trofeeen"><Medal tier={x.tier} goal={x.goal} got /><span>{t('Nieuwe trofee')}<strong>{trophyName(x)}</strong></span></Link>
+        ))}
+        {short && <button className="btn wide" onClick={onMore}>{t('Nog zin? Doe ook de rest')}</button>}
         {completion && <FeelChoice completion={completion} />}
         <div className="end-actions">
           <button className="btn primary big" onClick={() => goBack('/')}>{t('Klaar')}</button>

@@ -1,4 +1,5 @@
 import { HOWTO } from './howto';
+import { stepOf, targetOf } from '../lib/log';
 import { poses, type Joint, type Pose, type PoseId } from './poses';
 
 const same = (a: Pose, b: Pose) => a.front === b.front && a.behind === b.behind && a.top === b.top;
@@ -45,6 +46,11 @@ const STEPS: Record<string, Step[]> = {
   'Lunges naar achter': [step('lungeBackStart', 450, 350), step('lungeStepBack', 550), step('lungeBack', 550, 400), step('lungeStepBack', 450)],
   'Jump Squats': [step('squatArmsBack', 260, 350), step('push', 180), step('jump', 200, 60), step('push', 380)],
   'Jump Lunges': [step('lunge', 340, 300), step('lungeAir', 360, 60), step('lungeOther', 340, 300), step('lungeAirNear', 360, 60)],
+  'Jumping Jacks': [step('jackIn', 460, 70), step('jackOut', 460, 70)],
+  'Step Jacks': [step('jackIn', 650, 150), step('stepOut', 650, 150)],
+  'Plank Jacks': [step('plankIn', 480, 120), step('plankOut', 480, 120)],
+  'Plank met zijstap': [step('plankIn', 650, 200), step('plankStep', 650, 200)],
+  'Calf Raises': [step('stand', 650, 200), step('calfUp', 650, 350)],
   Burpees: burpee([step('push', 180), step('jumpReach', 420, 80)]),
   'Burpees zonder sprong': burpee([step('reach', 700, 300)]),
   'Prone Y-Raises': [step('proneFlat', 800, 350), step('yLift', 800, 350)],
@@ -65,9 +71,38 @@ export function moveOf(name: string): Step[] | undefined {
   return list.map((pose) => step(pose, 900, 350));
 }
 
+const lengthOf = (move: Step[]) => move.reduce((sum, s) => sum + s.wait + s.go, 0);
+
+/** Hier zit in één rondje een herhaling links en een rechts, en telt elke stap. */
+const DOUBLE = ['High Knees', 'Marcheren op de plaats', 'Jump Lunges'];
+/** Hier doe je eerst alles met je ene been en dan met je andere. */
+const ONE_LEG = ['Lunges', 'Lunges naar achter', 'Bulgarian Split Squats'];
+
+/** Zoveel herhalingen zitten er in één rondje van de beweging. */
+export const perRound = (name: string) => (DOUBLE.includes(name) ? 2 : 1);
+/** Zoveel milliseconden duurt een herhaling. */
+export const beatOf = (name: string) => lengthOf(moveOf(name) ?? []) / perRound(name);
+
+export interface CountPlan {
+  /** Tot hoeveel er geteld wordt. */
+  count: number;
+  /** Twee keer als het aantal per been geldt. */
+  rounds: 1 | 2;
+  /** Na zoveel herhalingen wissel je van been. */
+  turn?: number;
+  step: number;
+}
+
+/** Hoe je een set samen telt. "12 per been" is twee keer twaalf, "20 (10 per been)" is één keer twintig. */
+export function planOf(name: string, reps: string, amount = targetOf(reps)): CountPlan {
+  const step = stepOf(reps), one = ONE_LEG.includes(name);
+  const rounds = one && step === 1 && /per/.test(reps) ? 2 : 1;
+  return { count: amount, rounds, step, turn: !one ? undefined : rounds === 2 ? amount : Math.floor(amount / 2) };
+}
+
 /** Waar de beweging staat na zoveel milliseconden: van welke halte, naar welke, en hoever. */
 export function momentOf(move: Step[], time: number): [from: Pose, to: Pose, k: number] {
-  let rest = time % move.reduce((sum, s) => sum + s.wait + s.go, 0);
+  let rest = time % lengthOf(move);
   for (let i = 0; i < move.length; i++) {
     const { pose, wait, go } = move[i], next = move[(i + 1) % move.length];
     if (rest < wait + go) {

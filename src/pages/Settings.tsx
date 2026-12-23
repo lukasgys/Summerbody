@@ -82,11 +82,13 @@ export function Settings() {
       <Link className="row-link" to="/eetvoorkeuren">
         <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(state.food)}</small></span><ChevronRight aria-hidden="true" />
       </Link>
+      <label className="check"><input type="checkbox" checked={state.shopping.on === true} onChange={(e) => update({ shopping: { ...state.shopping, on: e.target.checked } })} /> {t('Boodschappenlijst bij Voeding')}</label>
       <label className="check"><input type="checkbox" checked={state.lowImpact} onChange={(e) => update({ lowImpact: e.target.checked })} /> {t('Oefeningen zonder springen')}</label>
       {ANDROID && (
         <div className="reminder">
           <label className="check"><input type="checkbox" checked={state.reminder !== null} onChange={(e) => setReminder(e.target.checked ? '18:00' : null)} /> {t('Herinner me op trainingsdagen')}</label>
           {state.reminder && <input type="time" aria-label={t('Uur van de herinnering')} value={state.reminder} onChange={(e) => e.target.value && update({ reminder: e.target.value })} />}
+          {state.reminder && <label className="check"><input type="checkbox" checked={state.evening} onChange={(e) => update({ evening: e.target.checked })} /> {t('Ook ’s avonds, als ik nog niet getraind heb')}</label>}
         </div>
       )}
       {changed && (

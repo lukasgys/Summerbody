@@ -1,3 +1,4 @@
+import { Trophies } from './pages/Trophies';
 import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
 import { t } from './i18n';
 import { useBackButton } from './lib/back';
@@ -8,6 +9,7 @@ import { Nutrition } from './pages/Nutrition';
 import { Progress } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { Setup } from './pages/Setup';
+import { Streak } from './pages/Streak';
 import { Today } from './pages/Today';
 import { TrainingPage } from './pages/Training';
 import { WorkoutPage } from './pages/Workout';
@@ -38,6 +40,8 @@ const pages = [
     errorElement: <Crash />,
     children: [
       { path: '/', element: <Today /> },
+      { path: '/reeks', element: <Streak /> },
+      { path: '/trofeeen', element: <Trophies /> },
       { path: '/workouts', element: <Workouts /> },
       { path: '/workout/:day', element: <WorkoutPage /> },
       { path: '/workout/:week/:day/:kind?', element: <WorkoutPage /> },

@@ -6,7 +6,7 @@ import { between, drawBody } from './body';
 import { setLang, td } from '../i18n';
 import { levelOf, MAX_LEVEL, MIN_LEVEL, scaleReps, secondsOf, trainingOf } from './level';
 import { defaultCustom, defaultFood, options, slotsFor, weekMenu } from './meals';
-import { DAYS, doneInWeek, moveTargets, schedule, sessions, streak } from './program';
+import { DAYS, doneInWeek, moveTargets, schedule, sessions } from './program';
 import { defaultState, demoState, parseState } from './storage';
 import type { Completion, DayKey, Feel, Plan } from './types';
 
@@ -41,11 +41,9 @@ describe('verplaatsen', () => {
     expect(schedule(p, 3).tuesday.planned).toBe(true);
     expect(sessions(p)).toHaveLength(24);
   });
-  it('houdt de reeks heel', () => {
+  it('telt de verplaatste training mee in de week', () => {
     const done = (week: number, d: DayKey): Completion => ({ week, day: d, date: '', kind: d });
     const list = [done(1, 'tuesday'), done(1, 'thursday')];
-    expect(streak(p, list, day('2026-03-11'))).toBe(2);
-    expect(streak(plan(['tuesday', 'thursday']), list, day('2026-03-11'))).toBe(0);
     expect(doneInWeek([...list, done(2, 'wednesday')], p, 2)).toBe(1);
   });
   it('biedt alleen vrije dagen vanaf vandaag aan', () => {

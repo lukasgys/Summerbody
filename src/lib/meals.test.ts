@@ -147,11 +147,12 @@ describe('weekmenu', () => {
 describe('boodschappen', () => {
   it('telt ingrediënten op en rekent voor meer personen', () => {
     const week = weekMenu(prefs(), defaultCustom(), monday);
-    const one = shoppingList(week, ['monday'], 2000, 1).flatMap((g) => g.items);
-    const two = shoppingList(week, ['monday'], 2000, 2).flatMap((g) => g.items);
+    const one = shoppingList([{ menu: week.monday }], 2000, 1).flatMap((g) => g.items);
+    const two = shoppingList([{ menu: week.monday }], 2000, 2).flatMap((g) => g.items);
     expect(new Set(one.map((i) => i.food)).size).toBe(one.length);
+    // 60 en 120 gram, naar boven afgerond op wat je makkelijk afweegt.
     const grams = (list: typeof one) => parseInt(list.find((i) => i.food === 'havermout')!.text);
-    expect(grams(two)).toBe(grams(one) * 2);
+    expect([grams(one), grams(two)]).toEqual([75, 125]);
   });
   it('zet elk ingrediënt in precies één afdeling', async () => {
     const { AISLES } = await import('../data/foods');

@@ -1,6 +1,5 @@
-import { sessions } from './program';
-import { t } from '../i18n';
-import type { Plan, Theme } from './types';
+import type { Reminder } from './reminders';
+import type { Theme } from './types';
 
 /** Alleen waar in de build voor Android. In de webversie valt al deze code weg. */
 export const ANDROID = import.meta.env.MODE === 'android';
@@ -43,34 +42,22 @@ export async function askNotifications(): Promise<boolean> {
   return (await LocalNotifications.requestPermissions()).display === 'granted';
 }
 
-/** Android staat maar een beperkt aantal geplande meldingen toe. */
-const MAX_REMINDERS = 60;
+let queue = Promise.resolve();
 
-/** Zet een herinnering op elke komende trainingsdag, ook als een training verplaatst is. */
-export async function syncReminders(time: string | null, plan: Plan, today: Date): Promise<void> {
+/** Vervangt alle geplande meldingen. Na elkaar, zodat twee snelle wijzigingen elkaar niet in de weg zitten. */
+export function syncReminders(list: Reminder[]): void {
   if (!ANDROID) return;
-  try {
-    const { LocalNotifications } = await import('@capacitor/local-notifications');
-    const { notifications: old } = await LocalNotifications.getPending();
-    if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
-    if (!time) return;
-    const [hour, minute] = time.split(':').map(Number);
-    const moments = sessions(plan)
-      .map(({ date }) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute))
-      .filter((at) => at.getTime() > Math.max(Date.now(), today.getTime()))
-      .slice(0, MAX_REMINDERS);
-    if (!moments.length) return;
-    await LocalNotifications.schedule({
-      notifications: moments.map((at, i) => ({
-        id: i + 1,
-        title: t('Tijd om te trainen'),
-        body: t('Je workout van vandaag staat klaar.'),
-        schedule: { at, allowWhileIdle: true },
-      })),
-    });
-  } catch (error) {
-    console.error('Herinneringen instellen lukte niet', error);
-  }
+  queue = queue.then(async () => {
+    try {
+      const { LocalNotifications } = await import('@capacitor/local-notifications');
+      const { notifications: old } = await LocalNotifications.getPending();
+      if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
+      if (!list.length) return;
+      await LocalNotifications.schedule({ notifications: list.map(({ at, title, body }, i) => ({ id: i + 1, title, body, schedule: { at, allowWhileIdle: true } })) });
+    } catch (error) {
+      console.error('Herinneringen instellen lukte niet', error);
+    }
+  });
 }
 
 /** Houdt het scherm aan tijdens een training. */

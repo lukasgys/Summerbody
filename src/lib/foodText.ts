@@ -1,6 +1,7 @@
 import { foods, type FoodId } from '../data/foods';
 import type { Recipe } from '../data/recipes';
-import { getLang } from '../i18n';
+import { PACKS } from '../data/shop';
+import { getLang, locale } from '../i18n';
 import { foodNames, recipeTexts } from '../i18n/food';
 
 const ARTICLE = /^(le |la |les |l’)/;
@@ -53,4 +54,21 @@ export function describeFood(id: FoodId, amount: number): string {
   // Het Frans begint pas vanaf twee met het meervoud.
   const plural = lang === 'fr' ? count >= 2 : count > 1;
   return `${whole || ''}${count > whole ? '½' : ''} ${plural ? many : one}`;
+}
+
+const weight = (n: number, unit?: 'ml') => (n < 1000 ? `${n} ${unit ?? 'g'}` : `${(n / 1000).toLocaleString(locale(), { maximumFractionDigits: 2 })} ${unit ? 'l' : 'kg'}`);
+
+/** Wat je ervan koopt: hele stuks en blikken, en ronde gewichten. Iets te weinig in één verpakking mag. */
+export function buyFood(id: FoodId, amount: number): { text: string; detail?: string } {
+  const lang = getLang();
+  const pack = PACKS[id];
+  const { piece, unit } = foods[id];
+  if (pack) {
+    const n = Math.max(1, Math.ceil(amount / pack.size - 0.1));
+    return { text: `${n} ${pack[lang][n > 1 ? 1 : 0]}`, detail: piece ? describeFood(id, amount) : weight(amount, unit) };
+  }
+  if (piece) return { text: describeFood(id, Math.ceil(amount / piece[0] - 0.01) * piece[0]) };
+  const step = amount > 200 ? 50 : amount > 50 ? 25 : 10;
+  const round = Math.ceil(amount / step) * step;
+  return { text: describeFood(id, round).replace(/^\d+ (g|ml)/, weight(round, unit)) };
 }

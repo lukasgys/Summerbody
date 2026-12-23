@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bmi, dailyTarget } from './nutrition';
-import { currentWeek, daysLeft, exercisesFor, isFinished, nextSession, phases, streak, toDateKey, weekNumber } from './program';
-import type { Completion, Plan, Profile } from './types';
+import { currentWeek, daysLeft, exercisesFor, isFinished, nextSession, phases, toDateKey, weekNumber } from './program';
+import type { Plan, Profile } from './types';
 
 // 5 maart 2026 is een donderdag.
 const plan: Plan = { startDate: '2026-03-05', totalWeeks: 12, trainingDays: ['tuesday', 'thursday'] };
@@ -43,20 +43,7 @@ describe('fases', () => {
   });
 });
 
-describe('reeks', () => {
-  const done = (...list: [number, Completion['day']][]): Completion[] => list.map(([week, d]) => ({ week, day: d, date: '', kind: d }));
-  it('telt geplande trainingen op rij en negeert rustdagen', () => {
-    expect(streak(plan, done([1, 'thursday'], [2, 'tuesday']), day('2026-03-11'))).toBe(2);
-  });
-  it('breekt niet zolang de training van vandaag nog kan', () => {
-    expect(streak(plan, done([1, 'thursday']), day('2026-03-10'))).toBe(1);
-  });
-  it('breekt na een gemiste training', () => {
-    expect(streak(plan, done([1, 'thursday']), day('2026-03-11'))).toBe(0);
-  });
-  it('rekent dagen voor de start niet als gemist', () => {
-    expect(streak(plan, done([1, 'thursday']), day('2026-03-06'))).toBe(1);
-  });
+describe('volgende training', () => {
   it('vindt de volgende training', () => {
     expect(toDateKey(nextSession(plan, [], day('2026-03-06'))!.date)).toBe('2026-03-10');
   });

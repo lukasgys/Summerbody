@@ -14,6 +14,18 @@ export function unlockAudio() {
   }
 }
 
+/** Een korte tik per herhaling. */
+export function tick() {
+  if (!audio) return;
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.value = 1200;
+  gain.gain.setValueAtTime(0.15, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.06);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + 0.07);
+}
+
 export function signal() {
   navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;

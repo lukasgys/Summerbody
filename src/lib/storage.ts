@@ -2,11 +2,12 @@ import { addDays, dateOf, DAYS, exercisesFor, mondayOf, sessions, sortDays, toDa
 import { recipes } from '../data/recipes';
 import { LIBRARY } from '../data/variants';
 import { trainingOf, levelOf } from './level';
+import { emptyGame, FREEZE_PRICE, MAX_FREEZES, startGame } from './streak';
 import { isCounted, targetOf } from './log';
 import { deviceLang, isLang } from '../i18n';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
 import { defaultCustom, defaultFood, DIETS } from './meals';
-import type { AppState, Completion, DayKey, FoodPrefs, LogEntry, Measurement } from './types';
+import type { AppState, Completion, DayKey, DayMark, FoodPrefs, Game, LogEntry, Measurement, Shopping } from './types';
 
 const KEY = 'summerbody';
 
@@ -21,13 +22,19 @@ export function defaultState(today = new Date()): AppState {
     profile: { weight: 75, height: 175, age: 25, gender: 'male', goal: 'cut', activity: 'moderate' },
     food: defaultFood(),
     custom: defaultCustom(),
+    shopping: { on: null, persons: 1, days: [], have: [] },
     lowImpact: false,
     levels: {},
     reminder: null,
+    evening: true,
+    voice: true,
+    slow: false,
     completions: [],
     sets: {},
     log: {},
     swaps: {},
+    short: [],
+    game: emptyGame(),
     measurements: [],
     water: {},
     meals: {},
@@ -131,6 +138,35 @@ function cleanLog(value: any): Pick<AppState, 'log' | 'swaps'> {
   return { log: Object.fromEntries(log), swaps: Object.fromEntries(swaps) };
 }
 
+const MARKS: DayMark[] = ['done', 'rest', 'freeze', 'pause', 'missed'];
+const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const amount = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+
+/** Tot versie 4 stond het aantal personen bij het eigen voedingsschema. */
+function cleanShopping(value: any): Shopping {
+  const own = isObject(value.shopping) ? value.shopping : {};
+  const persons = amount(own.persons ?? value.custom?.persons);
+  return {
+    on: typeof own.on === 'boolean' ? own.on : null,
+    persons: Math.min(8, Math.max(1, persons)),
+    days: Array.isArray(own.days) ? own.days.filter(isDate).sort() : [],
+    have: knownFoods(own.have),
+  };
+}
+
+/** Reeks, credits en trofeeën, zonder wat de app niet kent. */
+function cleanGame(value: Record<string, any>): Game {
+  return {
+    days: Object.fromEntries(Object.entries(isObject(value.days) ? value.days : {}).filter(([key, mark]) => isDate(key) && MARKS.includes(mark as DayMark))) as Game['days'],
+    freezes: Math.min(MAX_FREEZES, amount(value.freezes)),
+    earned: Object.fromEntries(Object.entries(isObject(value.earned) ? value.earned : {}).map(([id, n]) => [id, amount(n)])),
+    carried: amount(value.carried),
+    spent: amount(value.spent),
+    sick: isDate(value.sick?.from) && isDate(value.sick?.to) ? { from: value.sick.from, to: value.sick.to } : null,
+    past: { trainings: amount(value.past?.trainings), weeks: amount(value.past?.weeks) },
+  };
+}
+
 /** Controleert een geïmporteerd of opgeslagen bestand voordat de app ermee werkt. */
 export function parseState(value: any): AppState | undefined {
   if (!value || value.version !== 2) return undefined;
@@ -143,7 +179,7 @@ export function parseState(value: any): AppState | undefined {
     Array.isArray(value.plan.trainingDays) &&
     sortDays(value.plan.trainingDays).length > 0;
   if (!okPlan || !Array.isArray(value.completions) || !Array.isArray(value.measurements)) return undefined;
-  return {
+  const state: AppState = {
     ...base,
     ...value,
     // Wie de app al gebruikte voor er een taalkeuze was, houdt het Nederlands.
@@ -161,12 +197,25 @@ export function parseState(value: any): AppState | undefined {
     ...cleanLog(value),
     water: value.water ?? {},
     meals: value.meals ?? {},
+    evening: value.evening !== false,
+    voice: value.voice !== false,
+    slow: value.slow === true,
+    shopping: cleanShopping(value),
+    short: Array.isArray(value.short) ? value.short.filter((id: unknown) => typeof id === 'string') : [],
+    game: isObject(value.game) ? cleanGame(value.game) : base.game,
   };
+  // Wie de app al gebruikte voor er een reeks was, begint met wat al gedaan is.
+  return isObject(value.game) || !state.setupDone ? state : startGame(state, new Date());
 }
+
+const fromV1 = () => {
+  const old = migrateV1();
+  return old && startGame(old, new Date());
+};
 
 export function loadState(): AppState {
   try {
-    return parseState(read(KEY)) ?? migrateV1() ?? defaultState();
+    return parseState(read(KEY)) ?? fromV1() ?? defaultState();
   } catch {
     return defaultState();
   }
@@ -215,7 +264,9 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
   }));
   state.food = { ...state.food, avoid: ['lactose', 'noten'], dislikes: ['champignons'], showKcal: true, liked: { 'kip-rijst': toDateKey(start) } };
   state.custom = { ...state.custom, on: true, favorites: ['kip', 'pasta', 'zoeteAardappel'] };
+  state.shopping = { ...state.shopping, on: true, persons: 2 };
   state.water[todayKey] = 3;
   state.meals[todayKey] = ['breakfast'];
-  return state;
+  const started = startGame(state, today);
+  return { ...started, game: { ...started.game, freezes: 1, spent: FREEZE_PRICE } };
 }

@@ -4,7 +4,7 @@ import { t, td, type Key } from '../i18n';
 import { useReturn } from '../lib/back';
 import { Link } from 'react-router';
 import { AllergyNotice, FoodFields, FoodPicker } from '../components/FoodFields';
-import { Choice, Range } from '../components/fields';
+import { Choice } from '../components/fields';
 import { adapt, isBlocked, plate, portionFactor, weekMenu } from '../lib/meals';
 import { recipes } from '../data/recipes';
 import { dailyTarget, SLOTS } from '../lib/nutrition';
@@ -47,7 +47,6 @@ const FEATURES: Key[] = [
   'Vaker wat jij graag eet, en elke week een nieuw schema',
   'Alleen gerechten die passen in jouw tijd',
   'Eén keer koken voor twee dagen, als je dat wilt',
-  'Boodschappen voor 1 tot 6 personen',
 ];
 
 export function CustomPlanPage() {
@@ -91,7 +90,6 @@ export function CustomPlanPage() {
           <label className="check"><input type="checkbox" checked={plan.cookTwice} onChange={(e) => set({ cookTwice: e.target.checked })} /> {t('Eén keer koken voor twee dagen')}</label>
           <label className="check"><input type="checkbox" checked={plan.sameBreakfast} onChange={(e) => set({ sameBreakfast: e.target.checked })} /> {t('Elke dag hetzelfde ontbijt')}</label>
         </fieldset>
-        <Range label={t('Boodschappen voor')} value={plan.persons} unit={plan.persons === 1 ? t('persoon') : t('personen')} min={1} max={6} onChange={(persons) => set({ persons })} />
 
         <section className="target preview-day" aria-live="polite">
           <h2>{t('Zo ziet je maandag eruit')}</h2>

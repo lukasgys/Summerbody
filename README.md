@@ -23,14 +23,18 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 - Een oefening wisselen voor een andere met dezelfde spieren
 - Een overzicht van de spieren die je deze week al trainde
 - Een training naar een andere dag verplaatsen zonder je reeks te verliezen
+- Samen trainen: de figuur doet elke herhaling voor en een stem telt mee in jouw taal
+- Een reeks die je rustdagen meetelt, credits per afgewerkte oefening, een freeze voor een gemiste dag en een pauze als je ziek bent
+- Twintig trofeeën die je alleen met echte trainingen verdient
+- Een training van vijf minuten voor dagen waarop je geen zin hebt
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
 - Tik op een oefening en je ziet met tekeningen en beweging hoe je ze uitvoert
 - Bij elke oefening een lichtere versie, en een stand zonder springen
 - Een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
 - Favoriete gerechten die vaker terugkomen
 - Porties op maat, 3 tot 5 eetmomenten en calorieën alleen als je ze wilt zien
-- Een eigen voedingsschema met je favorieten, je kooktijd en boodschappen tot 6 personen
-- Een boodschappenlijst per afdeling van de winkel
+- Een eigen voedingsschema met je favorieten en je kooktijd
+- Een boodschappenlijst als je die wilt, tot 6 personen, per afdeling en in hoeveelheden die je echt koopt
 - Voortgang: elke geplande training, je reeks en je metingen in een grafiek
 - Nederlands, Engels en Frans, met de taal van je toestel als start
 - Lichte en donkere weergave, back-up en herstel
@@ -67,9 +71,13 @@ De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen 
 
 De teksten staan in `src/i18n`: de schermen in `ui.ts`, de trainingen in `training.ts`, het eten in `food.ts` en de privacytekst en voorwaarden in `legal.ts`. Het Nederlands is de sleutel, dus een ontbrekende vertaling valt meteen op in de tests.
 
-De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan `src/lib/body.ts` legt er een lichaam met spieren omheen en `src/components/Figure.tsx` maakt er een SVG van. Welke spieren kleuren, staat per oefening in `src/data/muscles.ts`. Zo werken de tekeningen zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
+De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan, `src/lib/body.ts` legt er een lichaam met spieren omheen en `src/components/Figure.tsx` maakt er een SVG van. Welke spieren kleuren, staat per oefening in `src/data/muscles.ts`. Zo werken de tekeningen zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
 
 Omdat elke houding uit gewrichten bestaat, kan de app ook de standen ertussen berekenen. Zo beweegt een tekening zonder dat er een video nodig is (`src/data/moves.ts`). Wie op zijn toestel minder beweging instelt, start ze zelf.
+
+## Reeks, credits en trofeeën
+
+`src/lib/streak.ts` leidt de reeks af uit je schema en je trainingen. Een rustdag breekt ze niet. `src/lib/trophies.ts` rekent de trofeeën telkens opnieuw uit wat je echt deed, dus er is niets te koop en er kan niets uit de pas lopen. De stem bij samen trainen (`src/lib/voice.ts`) is die van het toestel zelf. Heeft een toestel geen stem in de gekozen taal, dan hoor je een tik per herhaling.
 
 ## Android
 

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Info, Minus, Pause, Play, Plus, X } from 'lucide-react';
+import { ArrowLeftRight, Hand, Info, Minus, Pause, Play, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { ExerciseGuide } from '../components/ExerciseGuide';
@@ -8,7 +8,9 @@ import { Muscles } from '../components/Muscles';
 import { signal, unlockAudio } from '../components/RestTimer';
 import { Sun } from '../components/Scene';
 import { SwapDialog } from '../components/SwapDialog';
+import { SLOW, Together } from '../components/Together';
 import { TrainingEnd } from '../components/TrainingEnd';
+import { moveOf } from '../data/moves';
 import { workOf } from '../data/muscles';
 import { swapsFor } from '../data/variants';
 import { workouts } from '../data/workouts';
@@ -19,6 +21,7 @@ import { isCounted, isTimed, MAX_GAP, previous, stepOf, targetOf } from '../lib/
 import type { DayKey, Exercise } from '../lib/types';
 import { useAwake } from '../lib/useAwake';
 import { clock, useCountdown } from '../lib/useCountdown';
+import { hasVoice, hush, say } from '../lib/voice';
 import { useStore } from '../store';
 
 const PREPARE = 5;
@@ -26,16 +29,22 @@ const PREPARE = 5;
 /** Eén oefening tegelijk, groot in beeld, zodat je de telefoon op de grond kunt leggen. */
 export function TrainingPage() {
   const params = useParams<{ week: string; day: string; kind?: string }>();
-  const { state, setSets, swapExercise } = useStore();
+  const { state, setSets, swapExercise, setShort } = useStore();
   const [chosen, setChosen] = useState<number>();
   const [rest, setRest] = useState<{ id: number; seconds: number }>();
   const [guide, openGuide, closeGuide] = useLayer<boolean>('guide');
   const [swap, openSwap, closeSwap] = useLayer<boolean>('swap');
   const [since, setSince] = useState(() => Date.now());
+  // Samen trainen: de figuur telt, en na elke rust begint de volgende set vanzelf.
+  const [together, setTogether] = useState<{ amount?: number }>();
+  const [run, setRun] = useState(false);
+  const [spoken, setSpoken] = useState(true);
+  const beat = useRef<() => void>();
   const leave = useLeave();
   const heading = useRef<HTMLHeadingElement>(null);
   const touch = useRef<{ x: number; y: number }>();
   useAwake();
+  useEffect(() => hush, []);
 
   const week = Number(params.week);
   const valid = Number.isInteger(week) && week >= 1 && week <= state.plan.totalWeeks && Object.hasOwn(workouts, params.day!) && (!params.kind || Object.hasOwn(workouts, params.kind));
@@ -55,12 +64,13 @@ export function TrainingPage() {
   }, [index, finished, rest === undefined]);
 
   if (!training) return <Navigate to={state.setupDone ? '/workouts' : '/setup'} replace />;
-  if (finished) return <TrainingEnd week={week} training={training} heading={heading} />;
+  if (finished) return <TrainingEnd week={week} training={training} heading={heading} onMore={() => { setChosen(undefined); setRest(undefined); setSince(Date.now()); setShort(week, day, false); }} />;
 
   const back = `/workout/${week}/${day}${asked ? `/${asked}` : ''}`;
   const total = exercises.reduce((n, e) => n + e.sets, 0);
   const done = exercises.reduce((n, e, i) => n + Math.min(e.sets, sets[i] ?? 0), 0);
   const count = Math.min(exercise.sets, sets[index] ?? 0);
+  const follows = !!together && !rest && count < exercise.sets && !secondsOf(exercise.reps) && !!moveOf(exercise.name);
   const seconds = secondsOf(exercise.reps);
   const { main, help } = workOf(exercise.name);
   const options = training.kind === 'sunday' ? [] : swapsFor(exercise, exercises, state.lowImpact);
@@ -74,12 +84,25 @@ export function TrainingPage() {
     // Zoek na de laatste set verder vanaf hier, en begin dan weer vooraan.
     const order = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length);
     const next = more ? index : order.find((i) => i !== index && !isReady(exercises[i], i));
-    if (next === undefined) return;
+    const talk = together && state.voice && spoken;
+    if (next === undefined) {
+      if (talk) say(t('Sterk gedaan'), true);
+      return;
+    }
     setChosen(next);
+    if (together) setTogether({});
     if (exercise.rest > 0) setRest({ id: Date.now(), seconds: exercise.rest });
+    if (talk) say(`${exercise.rest > 0 ? t('Goed zo. {n} seconden rust.', { n: exercise.rest }) : t('Goed zo.')}${more ? '' : ` ${t('Daarna: {next}', { next: td(exercises[next].name) })}`}`, true);
   };
+  const startTogether = (amount: number) => {
+    unlockAudio();
+    setTogether({ amount });
+    if (state.voice) void hasVoice().then((yes) => { setSpoken(yes); if (yes) say(td(exercise.name)); });
+  };
+  const stopTogether = () => { setTogether(undefined); hush(); };
   const show = (i: number) => {
     setRest(undefined);
+    stopTogether();
     setChosen((i + exercises.length) % exercises.length);
   };
   const swipe = (e: React.TouchEvent) => {
@@ -121,7 +144,7 @@ export function TrainingPage() {
           </div>
           {main.length > 0 && <MuscleMap main={main} help={help} />}
         </div>
-        <MovingFigure key={exercise.name} name={exercise.name} />
+        <MovingFigure key={follows ? `${exercise.name}-${count}` : exercise.name} name={exercise.name} pace={follows ? { run, rate: state.slow ? SLOW : 1, onBeat: () => beat.current?.() } : undefined} />
       </section>
 
       {rest ? (
@@ -139,17 +162,23 @@ export function TrainingPage() {
           ) : seconds ? (
             <Hold
               key={`${exercise.name}-${count}`} seconds={seconds} prepare={isTimed(exercise.reps) ? PREPARE : 0} turn={/per richting/.test(exercise.reps)}
-              goal={td(exercise.reps)} onDone={(held) => finishSet(isCounted(exercise.reps) ? (held ?? targetOf(exercise.reps)) : 0)}
+              goal={td(exercise.reps)} auto={!!together && isTimed(exercise.reps)} spoken={!!together && state.voice && spoken} onDone={(held) => finishSet(isCounted(exercise.reps) ? (held ?? targetOf(exercise.reps)) : 0)}
+            />
+          ) : follows ? (
+            <Together
+              key={`${exercise.name}-${count}`} name={exercise.name} reps={exercise.reps} amount={together?.amount ?? targetOf(exercise.reps)} set={count + 1}
+              held={!!guide || !!swap} spoken={spoken} beat={beat} onRun={setRun} onDone={finishSet}
             />
           ) : (
-            <Count key={`${exercise.name}-${count}`} reps={exercise.reps} set={count + 1} onDone={finishSet} />
+            <Count key={`${exercise.name}-${count}`} reps={exercise.reps} set={count + 1} onDone={finishSet} onTogether={moveOf(exercise.name) && startTogether} />
           )}
+          {follows && state.voice && !spoken && <p className="muted no-voice">{t('Dit toestel heeft geen stem in jouw taal. Je hoort een tik bij elke herhaling.')}</p>}
         </section>
       )}
 
       {!rest && (
         <footer>
-          {options.length > 0 && count < exercise.sets && <button className="bare" onClick={() => openSwap(true)}><ArrowLeftRight aria-hidden="true" /> {t('Andere oefening')}</button>}
+          {together ? <button className="bare" onClick={stopTogether}><Hand aria-hidden="true" /> {t('Zelf tellen')}</button> : options.length > 0 && count < exercise.sets && <button className="bare" onClick={() => openSwap(true)}><ArrowLeftRight aria-hidden="true" /> {t('Andere oefening')}</button>}
           <button className="bare" onClick={() => openGuide(true)}><Info aria-hidden="true" /> {t('Uitleg')}<span className="sr-only">: {td(exercise.name)}</span></button>
         </footer>
       )}
@@ -175,7 +204,7 @@ function Previous({ amount, timed }: { amount?: number; timed: boolean }) {
 }
 
 /** Vul in hoeveel je er echt deed. */
-function Count({ reps, set, onDone }: { reps: string; set: number; onDone: (amount: number) => void }) {
+function Count({ reps, set, onDone, onTogether }: { reps: string; set: number; onDone: (amount: number) => void; onTogether?: (amount: number) => void }) {
   const [amount, setAmount] = useState(() => targetOf(reps));
   const step = stepOf(reps);
   return (
@@ -186,7 +215,10 @@ function Count({ reps, set, onDone }: { reps: string; set: number; onDone: (amou
         <button className="round" aria-label={t('Eén meer')} disabled={amount >= 500} onClick={() => setAmount(amount + step)}><Plus aria-hidden="true" /></button>
       </div>
       <p className="goal">{t('Doel: {reps}', { reps: td(reps) })}</p>
-      <button className="btn primary wide big" onClick={() => onDone(amount)}>{t('Set {n} klaar', { n: set })}</button>
+      <div className="btn-row">
+        {onTogether && <button className="btn big" onClick={() => onTogether(amount)}><Play aria-hidden="true" /> {t('Samen doen')}</button>}
+        <button className="btn primary big" onClick={() => onDone(amount)}>{t('Set {n} klaar', { n: set })}</button>
+      </div>
     </>
   );
 }
@@ -207,8 +239,8 @@ function Rest({ seconds, onDone, children }: { seconds: number; onDone: () => vo
 }
 
 /** Een oefening op tijd. Geeft terug hoeveel seconden je het volhield, of niets als de klok niet liep. */
-function Hold({ seconds, prepare, turn, goal, onDone }: { seconds: number; prepare: number; turn: boolean; goal: string; onDone: (held?: number) => void }) {
-  const { left, running, start, pause } = useCountdown(seconds + prepare, false, () => { signal(); onDone(seconds); });
+function Hold({ seconds, prepare, turn, goal, auto, spoken, onDone }: { seconds: number; prepare: number; turn: boolean; goal: string; auto: boolean; spoken: boolean; onDone: (held?: number) => void }) {
+  const { left, running, start, pause } = useCountdown(seconds + prepare, auto, () => { signal(); onDone(seconds); });
   const touched = running || left < seconds + prepare;
   const preparing = touched && left > seconds;
   const half = turn && left <= seconds / 2;
@@ -218,6 +250,12 @@ function Hold({ seconds, prepare, turn, goal, onDone }: { seconds: number; prepa
   const begun = touched && !preparing;
   useEffect(() => { if (begun && prepare) signal(); }, [begun, prepare]);
   useEffect(() => { if (half) signal(); }, [half]);
+  useEffect(() => {
+    if (!spoken || !running) return;
+    if (shown <= 3 && shown > 0) say(String(shown));
+    else if (!preparing && half && left === Math.floor(seconds / 2)) say(t('Wissel van richting'));
+    else if (!preparing && shown === 10 && seconds > 20) say(t('Nog 10 seconden'));
+  }, [shown]);
 
   return (
     <>

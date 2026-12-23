@@ -1,11 +1,11 @@
+import { Shopping } from '../components/Shopping';
 import { PageHead } from '../components/Scene';
 import { ChevronRight, Heart, RefreshCw } from 'lucide-react';
 import { locale, t, td } from '../i18n';
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { ALLERGENS } from '../data/foods';
 import { useLayer, usePlace } from '../lib/back';
-import { DIETS, isBlocked, options, shoppingList, slotsFor, swapKey, type WeekMenu } from '../lib/meals';
+import { DIETS, isBlocked, options, slotsFor, swapKey } from '../lib/meals';
 import { GOALS, SLOTS, TIP_FOODS, TIPS } from '../lib/nutrition';
 import { dayKeyOf, dayName, DAYS } from '../lib/program';
 import type { DayKey, FoodPrefs, MealSlot } from '../lib/types';
@@ -27,9 +27,10 @@ export function Nutrition() {
   const { state, today, todayKey, toggleMeal, update } = useStore();
   const current = dayKeyOf(today);
   const [day, setDay] = usePlace<DayKey>('day', current);
-  const [list, openList, closeList] = useLayer<boolean>('list');
+  const [asked, openList, closeList] = useLayer<boolean>('list');
   const { target, week, plates, monday, isCustom } = useMenu(day);
-  const { food, custom } = state;
+  const { food } = state;
+  const list = asked && state.shopping.on !== false;
   const eaten = state.meals[todayKey] ?? [];
   const goal = GOALS.find((g) => g.key === state.profile.goal)!;
   const slots = SLOTS.filter((s) => slotsFor(food.moments).includes(s.key));
@@ -52,10 +53,12 @@ export function Nutrition() {
     <>
     <PageHead title={t('Voeding')} />
     <div className="page">
-      <div className="tabs" role="group" aria-label={t('Weergave')}>
-        <button aria-pressed={!list} onClick={() => list && closeList()}>{t('Menu per dag')}</button>
-        <button aria-pressed={!!list} onClick={() => list || openList(true)}>{t('Boodschappen')}</button>
-      </div>
+      {state.shopping.on !== false && (
+        <div className="tabs" role="group" aria-label={t('Weergave')}>
+          <button aria-pressed={!list} onClick={() => list && closeList()}>{t('Menu per dag')}</button>
+          <button aria-pressed={!!list} onClick={() => list || openList(true)}>{t('Boodschappen')}</button>
+        </div>
+      )}
 
       {!list ? (
         <>
@@ -106,35 +109,35 @@ export function Nutrition() {
           </ul>
         </>
       ) : (
-        <Shopping week={week} kcal={target.kcal} persons={isCustom ? custom.persons : 1} />
+        <Shopping kcal={target.kcal} />
       )}
-
-      <h2>{t('Jouw voorkeuren')}</h2>
-      <section className="target" aria-label={t('Jouw voorkeuren')}>
-        {food.showKcal ? (
-          <>
-            <p className="kcal"><strong>{target.kcal.toLocaleString(locale())}</strong> {t('kcal per dag')}</p>
-            <dl>
-              <div><dt>{t('Eiwit')}</dt><dd>{target.protein} g</dd></div>
-              <div><dt>{t('Koolhydraten')}</dt><dd>{target.carbs} g</dd></div>
-              <div><dt>{t('Vet')}</dt><dd>{target.fat} g</dd></div>
-            </dl>
-            <p className="muted">{t('Een richtlijn voor {kg} kg en je doel: {goal}.', { kg: Math.round(state.profile.weight), goal: goal.name.toLowerCase() })}</p>
-          </>
-        ) : (
-          <p><strong>{t('{n} eetmomenten per dag.', { n: food.moments })}</strong> {t('De porties passen bij jou. Heb je meer of minder honger, volg dan gerust je gevoel.')}</p>
-        )}
-        {target.note && <p className="notice">{target.note}</p>}
-        <Link className="row-link" to="/eetvoorkeuren">
-          <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(food)}</small></span><ChevronRight aria-hidden="true" />
-        </Link>
-        <Link className="row-link" to="/eigen-schema">
-          <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
-        </Link>
-      </section>
 
       {!list && (
         <>
+          <h2>{t('Jouw voorkeuren')}</h2>
+          <section className="target" aria-label={t('Jouw voorkeuren')}>
+            {food.showKcal ? (
+              <>
+                <p className="kcal"><strong>{target.kcal.toLocaleString(locale())}</strong> {t('kcal per dag')}</p>
+                <dl>
+                  <div><dt>{t('Eiwit')}</dt><dd>{target.protein} g</dd></div>
+                  <div><dt>{t('Koolhydraten')}</dt><dd>{target.carbs} g</dd></div>
+                  <div><dt>{t('Vet')}</dt><dd>{target.fat} g</dd></div>
+                </dl>
+                <p className="muted">{t('Een richtlijn voor {kg} kg en je doel: {goal}.', { kg: Math.round(state.profile.weight), goal: goal.name.toLowerCase() })}</p>
+              </>
+            ) : (
+              <p><strong>{t('{n} eetmomenten per dag.', { n: food.moments })}</strong> {t('De porties passen bij jou. Heb je meer of minder honger, volg dan gerust je gevoel.')}</p>
+            )}
+            {target.note && <p className="notice">{target.note}</p>}
+            <Link className="row-link" to="/eetvoorkeuren">
+              <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(food)}</small></span><ChevronRight aria-hidden="true" />
+            </Link>
+            <Link className="row-link" to="/eigen-schema">
+              <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
+            </Link>
+          </section>
+
           <h2>{t('Goed om te weten')}</h2>
           <ul className="tips">
             {food.avoid.length > 0 && <li>{t('Lees bij een allergie altijd het etiket. De app kent niet elk merk en geen sporen.')}</li>}
@@ -144,37 +147,5 @@ export function Nutrition() {
       )}
     </div>
     </>
-  );
-}
-
-function Shopping({ week, kcal, persons }: { week: WeekMenu; kcal: number; persons: number }) {
-  const [days, setDays] = useState<DayKey[]>(DAYS.map((d) => d.key));
-  const [have, setHave] = useState<Set<string>>(new Set());
-  const toggle = (key: DayKey) => setDays(days.includes(key) ? days.filter((d) => d !== key) : [...days, key]);
-  const groups = shoppingList(week, days, kcal, persons);
-  return (
-    <section>
-      <fieldset className="day-picker">
-        <legend>{t('Voor welke dagen?')}</legend>
-        <div>
-          {DAYS.map((d) => (
-            <label key={d.key}><input type="checkbox" checked={days.includes(d.key)} onChange={() => toggle(d.key)} /><span><abbr title={d.name}>{d.short}</abbr></span></label>
-          ))}
-        </div>
-      </fieldset>
-      {persons > 1 && <p className="muted aisle">{t('Voor {n} personen.', { n: persons })}</p>}
-      {groups.length === 0 ? <p className="aisle">{t('Kies minstens één dag om je lijst te zien.')}</p> : groups.map((g) => (
-        <div key={g.name} className="aisle">
-          <h2>{g.name}</h2>
-          <ul className="shopping">
-            {g.items.map((item) => (
-              <li key={item.food}>
-                <label><input type="checkbox" checked={have.has(item.food)} onChange={() => { const next = new Set(have); if (!next.delete(item.food)) next.add(item.food); setHave(next); }} /><span>{item.text}</span></label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </section>
   );
 }

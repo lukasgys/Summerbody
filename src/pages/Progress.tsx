@@ -1,5 +1,8 @@
 import { PageHead } from '../components/Scene';
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { Medal } from '../components/Medal';
 import { locale, localize, midSentence, t, td } from '../i18n';
 import { ExerciseThumb } from '../components/ExerciseGuide';
 import { MuscleMap } from '../components/MuscleMap';
@@ -8,8 +11,9 @@ import { LIBRARY } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { isTimed, records, weekMuscles } from '../lib/log';
 import { levelOf, repsAt } from '../lib/level';
-import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessions, streak, toDateKey } from '../lib/program';
+import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessions, toDateKey } from '../lib/program';
 import type { DayKey, Measurement } from '../lib/types';
+import { earned, scores, SERIES } from '../lib/trophies';
 import { useStore } from '../store';
 
 export function Progress() {
@@ -18,8 +22,10 @@ export function Progress() {
   const all = sessions(plan);
   const past = all.filter((s) => toDateKey(s.date) <= todayKey);
   const kept = past.filter((s) => isDone(completions, s.week, s.day)).length;
-  const row = streak(plan, completions, today);
   const now = currentWeek(plan, today);
+  const won = earned(scores(state, today)), count = won.length;
+  // Van elke reeks de hoogste, de mooiste achteraan.
+  const mine = won.filter((x) => !won.some((y) => y.series === x.series && y.tier > x.tier)).sort((a, b) => a.tier - b.tier);
 
   const status = (week: number, day: DayKey) => {
     const key = toDateKey(dateOf(plan, week, day));
@@ -36,10 +42,13 @@ export function Progress() {
       <p className="lead">
         {completions.length === 0
           ? t('Je eerste training verschijnt hier zodra ze klaar is.')
-          : row > 1
-            ? t('Je deed {n} van de {total} geplande trainingen tot nu toe, waarvan {row} op rij.', { n: kept, total: past.length, row })
-            : t('Je deed {n} van de {total} geplande trainingen tot nu toe.', { n: kept, total: past.length })}
+          : t('Je deed {n} van de {total} geplande trainingen tot nu toe.', { n: kept, total: past.length })}
       </p>
+
+      <Link className="trophy-link" to="/trofeeen">
+        <span className="trophy-row">{mine.slice(-3).map((x) => <Medal key={x.series} tier={x.tier} goal={x.goal} got />)}{!mine.length && <Medal tier={0} goal={1} got={false} />}</span>
+        <span><strong>{t('Trofeeën')}</strong><small>{t('{n} van {total} behaald', { n: count, total: SERIES.length * 4 })}</small></span><ChevronRight aria-hidden="true" />
+      </Link>
 
       <WeekMuscles week={now} />
       <Records />

@@ -1,6 +1,7 @@
 import { AISLES, foods, type FoodId } from '../data/foods';
-import { localize } from '../i18n';
-import { describeFood, dishText } from './foodText';
+import { localize, t } from '../i18n';
+import { buyFood, describeFood, dishText, foodName } from './foodText';
+import { PANTRY } from '../data/shop';
 import { RELATED } from '../data/related';
 import { recipes, type Course, type Ingredient, type Recipe } from '../data/recipes';
 import { DAYS } from './program';
@@ -16,7 +17,7 @@ export const DIETS: { key: Diet; name: string; description?: string }[] = locali
 
 export const defaultFood = (): FoodPrefs => ({ diet: 'alles', avoid: [], dislikes: [], moments: 4, showKcal: false, swaps: {}, liked: {} });
 export const defaultCustom = (): CustomPlan => ({
-  on: false, favorites: [], maxMinutes: 30, cookTwice: false, sameBreakfast: false, persons: 1, seed: 1,
+  on: false, favorites: [], maxMinutes: 30, cookTwice: false, sameBreakfast: false, seed: 1,
 });
 
 const MEAT = ['vlees', 'varken'];
@@ -234,23 +235,25 @@ export function portionFactor(menu: DayMenu, targetKcal: number): number {
 
 export interface ShoppingGroup {
   name: string;
-  items: { food: FoodId; text: string }[];
+  /** Staat waarschijnlijk nog in de kast. */
+  pantry?: boolean;
+  items: { food: FoodId; text: string; detail?: string }[];
 }
 
-/** Telt de gekozen dagen op, per afdeling van de winkel. */
-export function shoppingList(week: WeekMenu, days: DayKey[], targetKcal: number, persons = 1): ShoppingGroup[] {
+/** Telt de gekozen dagen op, per afdeling van de winkel. Wat vandaag al gegeten is, hoeft niet meer. */
+export function shoppingList(days: { menu: DayMenu; eaten?: MealSlot[] }[], targetKcal: number, persons = 1): ShoppingGroup[] {
   const total = new Map<FoodId, number>();
-  for (const day of days) {
-    const factor = portionFactor(week[day], targetKcal);
-    for (const dish of Object.values(week[day])) {
+  for (const { menu, eaten = [] } of days) {
+    const factor = portionFactor(menu, targetKcal);
+    for (const [slot, dish] of Object.entries(menu)) {
+      if (eaten.includes(slot as MealSlot)) continue;
       for (const item of dish.ingredients) total.set(item.food, (total.get(item.food) ?? 0) + portion(item, factor) * persons);
     }
   }
-  return AISLES.map(({ name, foods: ids }) => ({
+  const aisles = AISLES.map(({ name, foods: ids }): ShoppingGroup => ({
     name,
-    items: ids.filter((id) => total.has(id)).map((id) => {
-      const text = describeFood(id, total.get(id)!).trim();
-      return { food: id, text };
-    }),
-  })).filter((g) => g.items.length);
+    items: ids.filter((id) => total.has(id) && !PANTRY.includes(id)).map((id) => ({ food: id, ...buyFood(id, total.get(id)!) })),
+  }));
+  const pantry = { name: t('Heb je dit nog in huis?'), pantry: true, items: PANTRY.filter((id) => total.has(id)).map((id) => ({ food: id, text: foodName(id) })) };
+  return [...aisles, pantry].filter((g) => g.items.length);
 }

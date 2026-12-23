@@ -25,7 +25,7 @@ describe('wat iemand niet lust', () => {
       const banned = [id, ...(RELATED[id] ?? [])];
       for (const on of [false, true]) {
         const week = weekMenu(p, { ...defaultCustom(), on, favorites: [id] }, monday);
-        const list = shoppingList(week, DAYS.map((d) => d.key), 2200).flatMap((g) => g.items.map((i) => i.food));
+        const list = shoppingList(DAYS.map((d) => ({ menu: week[d.key] })), 2200).flatMap((g) => g.items.map((i) => i.food));
         expect(list.filter((f) => banned.includes(f)), id).toEqual([]);
         expect(Object.values(week).flatMap((d) => Object.values(d)).length, id).toBe(35);
       }

@@ -1,6 +1,6 @@
-import { Check, ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Flame, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { MoveWorkout } from '../components/MoveWorkout';
 import { unlockAudio } from '../components/RestTimer';
@@ -8,14 +8,14 @@ import { SunHero } from '../components/Scene';
 import { workouts } from '../data/workouts';
 import { locale, midSentence, t, td } from '../i18n';
 import { useLayer, usePlace } from '../lib/back';
-import { levelOf, trainingOf } from '../lib/level';
-import { archive } from '../lib/log';
+import { trainingOf } from '../lib/level';
 import { SLOTS, WATER_GOAL } from '../lib/nutrition';
 import {
   currentWeek, dateOf, dayKeyOf, dayName, DAYS, doneInWeek, estimateMinutes,
-  isDone, isFinished, nextSession, schedule, streak, toDateKey,
+  isDone, isFinished, nextSession, schedule, toDateKey,
 } from '../lib/program';
-import type { DayKey, Kind, MealSlot } from '../lib/types';
+import { balance, rescue, sickUntil, streakOf } from '../lib/streak';
+import type { DayKey, MealSlot } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
 import { useStore } from '../store';
 
@@ -23,7 +23,8 @@ import { useStore } from '../store';
 const UNTIL: Record<MealSlot, number> = { breakfast: 10, snack1: 12, lunch: 15, snack2: 17, dinner: 24 };
 
 export function Today() {
-  const { state, today, todayKey, setWater, toggleMeal, update, moveWorkout } = useStore();
+  const { state, today, todayKey, setWater, toggleMeal, moveWorkout, setShort, newProgram } = useStore();
+  const navigate = useNavigate();
   const [moved, setMoved] = useState<DayKey | null>(null);
   const [guide, openGuide, closeGuide] = useLayer<string>('guide');
   const [open, setOpen] = usePlace('list', false);
@@ -31,18 +32,21 @@ export function Today() {
   const week = currentWeek(plan, today);
   const day = dayKeyOf(today);
   const finished = isFinished(plan, today);
-  const row = streak(plan, completions, today);
+  const row = streakOf(state, today).now;
+  const broken = rescue(state, today);
 
   const days = schedule(plan, week);
   const planned = !finished && days[day].planned;
   const done = isDone(completions, week, day);
-  const { id, kind, exercises } = trainingOf(state, week, day);
+  const { id, kind, exercises, short, completion } = trainingOf(state, week, day);
   const shown = exercises.find((e) => e.name === guide);
   const isMissed = (key: DayKey) => {
     const date = toDateKey(dateOf(plan, week, key));
     return days[key].planned && !isDone(completions, week, key) && date < todayKey && date >= plan.startDate;
   };
-  const missed = DAYS.map((d) => d.key).find(isMissed);
+  // Eerst de dag die je reeks brak: die inhalen herstelt ze.
+  const allMissed = DAYS.map((d) => d.key).filter(isMissed);
+  const missed = allMissed.find((key) => state.game.days[toDateKey(dateOf(plan, week, key))] === 'missed') ?? allMissed[0];
   const started = (state.sets[id] ?? []).some((n) => n > 0);
   const next = nextSession(plan, completions, today);
 
@@ -54,6 +58,13 @@ export function Today() {
   const enough = water === WATER_GOAL;
 
   const active = planned && !done;
+  // Na de korte versie mag je nog verdergaan met de rest.
+  const more = done && (!completion || completion.short);
+  const train = (isShort: boolean) => {
+    unlockAudio();
+    setShort(week, day, isShort);
+    navigate(`/training/${week}/${day}`);
+  };
 
   return (
     <>
@@ -73,11 +84,7 @@ export function Today() {
             <p>{t('{n} trainingen gedaan. Sterk werk.', { n: completions.length })} {t('Je metingen en records blijven bewaard. De trainingen beginnen opnieuw bij week 1.')}</p>
             <button
               className="btn primary big"
-              onClick={() => update({
-                plan: { ...plan, startDate: todayKey, moves: [] },
-                levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, levelOf(state, d.key)])),
-                completions: [], sets: {}, swaps: {}, log: archive(state.log, plan.startDate),
-              })}
+              onClick={newProgram}
             >
               {t('Start een nieuw programma')}
             </button>
@@ -98,9 +105,12 @@ export function Today() {
                 {!done && <Link className="more" to={`/workout/${week}/${day}`}>{t('Alles op één blad')} <ChevronRight aria-hidden="true" /></Link>}
               </div>
             )}
-            {done
+            {more ? <button className="btn big" onClick={() => train(false)}>{completion ? t('Doe ook de rest') : t('Ga verder met trainen')}</button> : done
               ? <Link className="btn big" to={`/workout/${week}/${day}`}>{t('Bekijk de workout')}</Link>
               : <Link className="btn primary big" to={`/training/${week}/${day}`} onClick={unlockAudio}>{started ? t('Ga verder met trainen') : t('Start de workout')}</Link>}
+            {active && (short
+              ? <button className="btn" onClick={() => setShort(week, day, false)}>{t('Toch de hele training')}</button>
+              : !started && <button className="btn" onClick={() => train(true)}>{t('Geen zin? Doe 5 minuten')}</button>)}
           </>
         ) : (
           <>
@@ -121,7 +131,7 @@ export function Today() {
         <section aria-labelledby="week">
           <div className="section-head">
             <h2 id="week">{t('Deze week')}</h2>
-            <p>{t('{n} van {total} gedaan', { n: doneInWeek(completions, plan, week), total: plan.trainingDays.length })}{row > 1 && t(', {n} op rij', { n: row })}</p>
+            <p>{t('{n} van {total} gedaan', { n: doneInWeek(completions, plan, week), total: plan.trainingDays.length })}</p>
           </div>
           <ol className="week-strip">
             {DAYS.map((d) => {
@@ -138,6 +148,12 @@ export function Today() {
             })}
           </ol>
           {active && <MoveWorkout week={week} day={day} onMoved={setMoved} />}
+          <Link className="streak-link" to="/reeks">
+            <Flame aria-hidden="true" />
+            <strong>{sickUntil(state, today) ? t('Je reeks staat op pauze') : broken ? t('Red je reeks van {n} dagen', { n: broken.row }) : row === 1 ? t('1 dag op rij') : t('{n} dagen op rij', { n: row })}</strong>
+            <span>{t('{n} credits', { n: balance(state.game) })}</span>
+            <ChevronRight aria-hidden="true" />
+          </Link>
         </section>
 
         <section aria-labelledby="water">

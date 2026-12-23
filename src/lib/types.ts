@@ -48,8 +48,17 @@ export interface CustomPlan {
   maxMinutes: 15 | 30 | 60;
   cookTwice: boolean;
   sameBreakfast: boolean;
-  persons: number;
   seed: number;
+}
+
+/** De boodschappenlijst. Wie nog niet koos of hij er een wil, heeft bij on niets staan. */
+export interface Shopping {
+  on: boolean | null;
+  persons: number;
+  /** De dagen van de lijst (JJJJ-MM-DD). Leeg betekent: de komende week. */
+  days: string[];
+  /** Wat al in huis of in de mand is. */
+  have: FoodId[];
 }
 
 export type Gender = 'male' | 'female';
@@ -86,6 +95,8 @@ export interface Completion {
   /** Het niveau waarop getraind is; 0 is het gewone schema. */
   level?: number;
   feel?: Feel;
+  /** De korte versie van vijf minuten. */
+  short?: boolean;
 }
 
 /** Wat iemand echt deed in een training. */
@@ -105,6 +116,26 @@ export interface Measurement {
   chest?: number;
 }
 
+/** Hoe een voorbije dag meetelt voor je reeks. */
+export type DayMark = 'done' | 'rest' | 'freeze' | 'pause' | 'missed';
+
+/** Reeks en credits. */
+export interface Game {
+  /** Voorbije dagen (JJJJ-MM-DD). Vandaag staat er nog niet bij. */
+  days: Record<string, DayMark>;
+  /** Freezes op voorraad. */
+  freezes: number;
+  /** Verdiende credits per workout. */
+  earned: Record<string, number>;
+  /** Credits uit eerdere programma's. */
+  carried: number;
+  spent: number;
+  /** Eerste en laatste dag van een pauze wegens ziekte. */
+  sick: { from: string; to: string } | null;
+  /** Trainingen en volle weken uit eerdere programma's, voor de trofeeën. */
+  past: { trainings: number; weeks: number };
+}
+
 export type Theme = 'light' | 'dark';
 
 export interface AppState {
@@ -117,10 +148,17 @@ export interface AppState {
   profile: Profile;
   food: FoodPrefs;
   custom: CustomPlan;
+  shopping: Shopping;
   /** Oefeningen zonder springen. */
   lowImpact: boolean;
   /** Uur van de herinnering op trainingsdagen (UU:MM), alleen in de Android-app. */
   reminder: string | null;
+  /** Ook 's avonds, als de training van vandaag nog niet gedaan is. */
+  evening: boolean;
+  /** Hardop meetellen bij samen trainen. */
+  voice: boolean;
+  /** Samen trainen op een trager tempo. */
+  slow: boolean;
   completions: Completion[];
   /** Niveau per training bij de start van het programma. */
   levels: Partial<Record<Kind, number>>;
@@ -130,6 +168,9 @@ export interface AppState {
   log: Record<string, LogEntry>;
   /** Gewisselde oefeningen per workout: van naam naar nieuwe naam. */
   swaps: Record<string, Record<string, string>>;
+  /** Workouts waarvoor iemand de korte versie koos. */
+  short: string[];
+  game: Game;
   measurements: Measurement[];
   /** Glazen water per dag (JJJJ-MM-DD). */
   water: Record<string, number>;
