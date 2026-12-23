@@ -2,6 +2,8 @@ name: Android-app bouwen
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,14 +22,59 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Altijd dezelfde testsleutel, anders weigert Android een update over de vorige testversie.
+      - name: Testsleutel klaarzetten
+        env:
+          TEST_KEYSTORE: ${{ secrets.TEST_KEYSTORE }}
+        run: |
+          if [ -n "$TEST_KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$TEST_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "Het geheim TEST_KEYSTORE ontbreekt." && exit 1
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build:android
       - run: chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: android
+      - name: Versie en sleutel tonen
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$tools/aapt2" dump badging "$apk" | head -1
+          "$tools/apksigner" verify --print-certs "$apk"
       - uses: actions/upload-artifact@v4
         with:
           name: summer-body-android
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
+
+  # Zet de nieuwste testversie op één vaste plek: .../releases/tag/testversie
+  downloadpagina:
+    if: github.ref == 'refs/heads/main'
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: downloadpagina
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: summer-body-android
+          path: bouw
+      - run: |
+          cp "$(find bouw -name app-debug.apk)" summer-body.apk
+          title="Summer Body $(node -p "require('./package.json').version") (testversie)"
+          if gh release view testversie > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/testversie" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release edit testversie --title "$title" --notes-file docs/testversie.md --prerelease
+          else
+            gh release create testversie --target "$GITHUB_SHA" --title "$title" --notes-file docs/testversie.md --prerelease
+          fi
+          gh release upload testversie summer-body.apk --clobber

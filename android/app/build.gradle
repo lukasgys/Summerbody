@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "com.lukasgys.summerbody"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // Loopt vanzelf op bij elke bouw op GitHub, zodat een nieuwe versie altijd hoger is.
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "3.3.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
