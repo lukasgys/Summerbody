@@ -325,7 +325,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sea); width: 1
 .work-line strong { font-weight: 650; }
 .work-line span { color: #b9d0dc; }
 .count { display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem; }
-.round { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border: 2px solid #6f93a8; border-radius: 50%; background: none; color: #eaf3f7; }
+.round { flex: none; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border: 2px solid #6f93a8; border-radius: 50%; background: none; color: #eaf3f7; }
 .round:hover:not(:disabled) { background: #ffffff1a; }
 .round:disabled { opacity: 0.35; }
 .round .lucide { width: 1.75rem; height: 1.75rem; }
@@ -460,6 +460,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sea); width: 1
 .day-tabs [aria-pressed='true'], .day-picker input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 650; }
 .day-picker label { position: relative; cursor: pointer; }
 .day-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.time-picker > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.time-picker label:last-child { grid-column: 1 / -1; }
+.time-picker label > span { font-variant-numeric: tabular-nums; }
+.time-picker .sr-only { display: block; height: 1px; border: 0; }
+.time-result { display: grid; margin: 1.25rem 0; }
+.time-result span { color: var(--soft); }
+.text-btn { padding: 0.65rem 0; margin: -0.65rem 0; border: 0; background: none; font: inherit; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .day-picker input:focus-visible + span { outline: 3px solid var(--sea); outline-offset: 2px; }
 legend { padding: 0; margin-bottom: 0.6rem; font-weight: 650; }
 .meals { border-top: 1px solid var(--line); }
@@ -629,3 +636,66 @@ dialog p { margin: 0.5rem 0 1.25rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Levels: vijf treden per beweging */
+.rungs { display: inline-flex; align-items: flex-end; gap: 0.2rem; height: 1.75rem; }
+.rungs i { width: 0.7rem; border-radius: 0.15rem; background: var(--line); }
+.rungs i:nth-child(1) { height: 28%; } .rungs i:nth-child(2) { height: 46%; } .rungs i:nth-child(3) { height: 64%; } .rungs i:nth-child(4) { height: 82%; } .rungs i:nth-child(5) { height: 100%; }
+.rungs .got { background: var(--soft); }
+.rungs .now { background: var(--sun); }
+.levels-link { display: block; padding: 0.75rem 0 0.9rem; border-bottom: 1px solid var(--line); text-decoration: none; }
+.levels-link > span { display: flex; justify-content: space-between; align-items: center; }
+.levels-link:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.levels-link strong { font-weight: 650; }
+.levels-link dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0.35rem 0 0; }
+.levels-link dt { color: var(--soft); font-size: 0.9375rem; }
+.levels-link dd { margin: 0; }
+.levels-link .rungs { display: flex; padding-right: 0.5rem; }
+.levels-link .rungs i { flex: 1; max-width: 0.7rem; }
+.page > .trophy-link + .levels-link { margin-top: 0; }
+.levels section { margin-top: 2rem; }
+.ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; align-items: end; height: 7.25rem; margin: 0.75rem 0 0.9rem; }
+.ladder button { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0.3rem 0.15rem 0.35rem; border: 2px solid transparent; border-radius: 0.6rem; background: var(--line); color: inherit; }
+.ladder button:nth-child(1) { height: 64%; } .ladder button:nth-child(2) { height: 73%; } .ladder button:nth-child(3) { height: 82%; } .ladder button:nth-child(4) { height: 91%; } .ladder button:nth-child(5) { height: 100%; }
+.ladder .thumb { width: 100%; height: 2.9rem; padding: 0; background: none; }
+.ladder .locked .thumb { opacity: 0.45; }
+.ladder .now { background: var(--sun); color: #123047; }
+.ladder [aria-pressed='true'] { border-color: var(--ink); }
+.ladder-n { display: grid; place-items: center; height: 1.1rem; font-weight: 700; font-size: 0.9375rem; line-height: 1; }
+.ladder-n .lucide { width: 0.95rem; height: 0.95rem; }
+.ladder-info { min-height: 7.5rem; }
+.ladder-info h3 { margin: 0 0 0.25rem; }
+.ladder-info p { margin: 0 0 0.6rem; }
+.ladder-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* Een nieuw level */
+.level-up .stage { margin-top: 0; }
+.level-up .stage .moving { min-height: 14rem; }
+.level-up h1 { margin: 0 0 0.4rem; font: 800 clamp(3rem, 16vw, 4.75rem)/1 var(--display); font-stretch: 125%; letter-spacing: -0.03em; }
+.level-up h1:focus, .challenge h1:focus { outline: none; }
+.level-up .work { text-align: center; }
+.level-up .work > p:first-child { margin: 0 0 0.25rem; font-size: 1.125rem; font-weight: 650; }
+.level-up .rungs { height: 3rem; gap: 0.4rem; }
+.level-up .rungs i { width: 1.5rem; background: #365b73; }
+.level-up .rungs .got { background: #8fb0c2; }
+.level-up .rungs .now { background: var(--sun); }
+.level-text { max-width: 24rem; margin: 0.9rem auto 1.1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .rungs .fresh { transform-origin: bottom; animation: rise 0.55s 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+}
+@keyframes rise { from { transform: scaleY(0); } }
+
+/* Uitdaging van de week */
+.challenge-link { gap: 0.9rem; margin-top: 1.5rem; }
+.challenge-link > span:nth-of-type(2) { flex: 1; }
+.challenge > header strong { font-weight: 650; }
+.challenge .work .wide { margin-top: 0.75rem; }
+.challenge-weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 0.75rem 0 1rem; padding: 0; list-style: none; text-align: center; }
+.challenge-weeks strong { display: block; min-height: 1.5rem; font-variant-numeric: tabular-nums; }
+.challenge-bar { display: flex; align-items: flex-end; height: 3.25rem; border-radius: 0.4rem; background: #1b3b50; overflow: hidden; }
+.challenge-bar i { width: 100%; background: #8fb0c2; transition: height 0.5s; }
+.challenge-weeks .now .challenge-bar i { background: var(--sun); }
+.challenge-weeks small { color: #b9d0dc; font-size: 0.875rem; }
+.challenge-weeks .now small { color: #fff; font-weight: 650; }
+.count input.number { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; appearance: textfield; -moz-appearance: textfield; }
+.count input.number::-webkit-inner-spin-button { appearance: none; }

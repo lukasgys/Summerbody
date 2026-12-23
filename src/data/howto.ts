@@ -32,6 +32,70 @@ export const HOWTO: Record<string, Frame[]> = {
     ['plankKnees', 'Steun op je onderarmen en je knieën. Ellebogen onder je schouders.', 'Rest on your forearms and knees. Elbows under your shoulders.', 'Appuie-toi sur les avant-bras et les genoux. Coudes sous les épaules.'],
     ['plankHold', 'Til je knieën op. Hou je lichaam recht en adem door.', 'Lift your knees. Keep your body straight and keep breathing.', 'Décolle les genoux. Garde le corps droit et continue à respirer.'],
   ],
+  'Push-Ups op je knieën': [
+    ['kneeUp', 'Steun op je handen en je knieën. Je lichaam is recht van knieën tot hoofd.', 'Support yourself on your hands and knees, straight from knees to head.', 'En appui sur les mains et les genoux, corps droit des genoux à la tête.'],
+    ['kneeDown', 'Zak tot je borst net boven de grond hangt en duw jezelf weer op.', 'Lower until your chest is just above the floor, then push back up.', 'Descends la poitrine juste au-dessus du sol, puis repousse.'],
+  ],
+  'Push-Ups met voeten hoog': [
+    ['declineUp', 'Zet je voeten op een stevige stoel tegen de muur, handen onder je schouders.', 'Place your feet on a sturdy chair against the wall, hands under your shoulders.', 'Pose les pieds sur une chaise stable contre le mur, mains sous les épaules.'],
+    ['declineDown', 'Zak traag tot je hoofd bijna de grond raakt en duw jezelf weer op.', 'Lower slowly until your head almost touches the floor, then push back up.', 'Descends lentement jusqu’à frôler le sol de la tête, puis repousse.'],
+  ],
+  'Archer Push-Ups': [
+    ['archerUp', 'Zet je handen veel breder dan je schouders en strek je armen.', 'Place your hands much wider than your shoulders and straighten your arms.', 'Place les mains bien plus écartées que les épaules et tends les bras.'],
+    ['archerNear', 'Zak naar één hand, je andere arm blijft bijna gestrekt. Wissel van kant.', 'Lower towards one hand, keeping the other arm almost straight. Switch sides.', 'Descends vers une main, l’autre bras presque tendu. Change de côté.'],
+  ],
+  'Push-Ups met één arm': [
+    ['oneArmUp', 'Zet één hand onder je borst en leg de andere op je heup. Voeten ver uit elkaar.', 'Place one hand under your chest and the other on your hip. Feet wide apart.', 'Une main sous la poitrine, l’autre sur la hanche. Pieds bien écartés.'],
+    ['oneArmDown', 'Zak traag zonder te draaien en duw jezelf weer op.', 'Lower slowly without twisting, then push back up.', 'Descends lentement sans pivoter, puis repousse.'],
+  ],
+  'Rows met gebogen knieën': [
+    ['rowBentDown', 'Lig onder een stevige tafel, pak de rand vast en zet je voeten plat.', 'Lie under a sturdy table, grab the edge and put your feet flat.', 'Allonge-toi sous une table solide, saisis le bord et pose les pieds à plat.'],
+    ['rowBentUp', 'Trek je borst naar de rand en duw mee met je voeten. Zak rustig terug.', 'Pull your chest to the edge, helping with your feet. Lower slowly.', 'Tire la poitrine vers le bord en t’aidant des pieds. Redescends doucement.'],
+  ],
+  'Rows met voeten hoog': [
+    ['rowHighDown', 'Pak de rand van een stevige tafel vast en leg je hielen op een stoel.', 'Grab the edge of a sturdy table and rest your heels on a chair.', 'Saisis le bord d’une table solide et pose les talons sur une chaise.'],
+    ['rowHighUp', 'Trek je borst naar de rand met een recht lichaam. Zak rustig terug.', 'Pull your chest to the edge with a straight body. Lower slowly.', 'Tire la poitrine vers le bord, corps droit. Redescends doucement.'],
+  ],
+  'Rows met pauze': [
+    ['rowDown', 'Lig onder een stevige tafel en pak de rand vast. Hou je lichaam recht.', 'Lie under a sturdy table and grab the edge. Keep your body straight.', 'Allonge-toi sous une table solide et saisis le bord. Garde le corps droit.'],
+    ['rowUp', 'Trek je borst naar de rand, hou 2 tellen vast en zak traag.', 'Pull your chest to the edge, hold for 2 counts and lower slowly.', 'Tire la poitrine vers le bord, tiens 2 temps et redescends lentement.'],
+  ],
+  'Rows met één arm': [
+    ['rowOneDown', 'Pak de rand met één hand vast en leg je andere hand op je borst.', 'Grab the edge with one hand and rest the other on your chest.', 'Saisis le bord d’une main et pose l’autre sur la poitrine.'],
+    ['rowOneUp', 'Trek jezelf op zonder te draaien en zak traag terug.', 'Pull yourself up without twisting and lower slowly.', 'Tire-toi vers le haut sans pivoter et redescends lentement.'],
+  ],
+  'Squats naar een stoel': [
+    ['stoolStand', 'Sta voor een stevige stoel, voeten op schouderbreedte.', 'Stand in front of a sturdy chair, feet shoulder-width apart.', 'Tiens-toi devant une chaise stable, pieds écartés à la largeur des épaules.'],
+    ['stoolSit', 'Zak tot je de zitting raakt en sta meteen weer op.', 'Lower until you touch the seat and stand straight back up.', 'Descends jusqu’à toucher l’assise et relève-toi aussitôt.'],
+  ],
+  'Cossack Squats': [
+    ['cossackStand', 'Zet je voeten heel breed, tenen licht naar buiten.', 'Stand with your feet very wide, toes slightly out.', 'Écarte largement les pieds, orteils légèrement vers l’extérieur.'],
+    ['cossackDown', 'Zak naar één kant terwijl je andere been gestrekt blijft. Kom terug omhoog.', 'Lower to one side while the other leg stays straight. Come back up.', 'Descends d’un côté, l’autre jambe tendue. Remonte.'],
+  ],
+  'Squats op één been naar een stoel': [
+    ['pistolStoolStand', 'Sta op één been voor een stevige stoel, je andere been naar voren.', 'Stand on one leg in front of a sturdy chair, other leg forward.', 'Tiens-toi sur une jambe devant une chaise stable, l’autre devant toi.'],
+    ['pistolStoolSit', 'Zak traag tot je de zitting raakt en duw jezelf op met dat ene been.', 'Lower slowly until you touch the seat and push up with that one leg.', 'Descends lentement jusqu’à l’assise et remonte avec cette seule jambe.'],
+  ],
+  'Pistol Squats': [
+    ['pistolStand', 'Sta op één been en strek je armen en je andere been naar voren.', 'Stand on one leg with your arms and other leg stretched forward.', 'Tiens-toi sur une jambe, bras et autre jambe tendus devant toi.'],
+    ['pistolDown', 'Zak zo diep je kunt met je hiel op de grond en kom weer omhoog.', 'Lower as deep as you can with your heel on the floor and come back up.', 'Descends aussi bas que possible, talon au sol, puis remonte.'],
+  ],
+  'Plank op je knieën': [
+    ['kneeUp', 'Begin op je handen en je knieën.', 'Start on your hands and knees.', 'Commence sur les mains et les genoux.'],
+    ['plankKnees', 'Steun op je onderarmen en je knieën, recht van knieën tot hoofd. Adem door.', 'Rest on your forearms and knees, straight from knees to head. Keep breathing.', 'En appui sur les avant-bras et les genoux, bien droit. Continue à respirer.'],
+  ],
+  'Plank op één been': [
+    ['plankHold', 'Steun op je onderarmen en je tenen, lichaam recht.', 'Rest on your forearms and toes, body straight.', 'En appui sur les avant-bras et les orteils, corps droit.'],
+    ['plankLeg', 'Til één voet op en hou je heupen recht. Wissel halverwege van been.', 'Lift one foot and keep your hips level. Switch legs halfway.', 'Lève un pied et garde les hanches droites. Change de jambe à mi-temps.'],
+  ],
+  'Lange Plank': [
+    ['plankHold', 'Begin in een gewone plank op je onderarmen.', 'Start in a normal forearm plank.', 'Commence en planche sur les avant-bras.'],
+    ['plankLong', 'Schuif je ellebogen een stuk naar voren en span je buik hard aan.', 'Slide your elbows well forward and brace your abs hard.', 'Avance bien les coudes et contracte fort les abdominaux.'],
+  ],
+  'L-Sit (tussen 2 stoelen)': [
+    ['dipUp', 'Steun met je handen op twee stevige stoelen en strek je armen.', 'Support yourself with your hands on two sturdy chairs, arms straight.', 'En appui sur deux chaises stables, bras tendus.'],
+    ['lSit', 'Til je benen gestrekt op tot ze recht vooruit wijzen en hou vast.', 'Lift your straight legs until they point forward, then hold.', 'Lève les jambes tendues jusqu’à l’horizontale et tiens.'],
+  ],
   'Mountain Climbers': [
     ['climbNear', 'Steun op je handen en breng één knie naar je borst.', 'Support yourself on your hands and bring one knee to your chest.', 'En appui sur les mains, ramène un genou vers la poitrine.'],
     ['climbFar', 'Wissel met een kleine sprong van been, alsof je loopt.', 'Switch legs with a small hop, as if you were running.', 'Change de jambe avec un petit saut, comme en courant.'],

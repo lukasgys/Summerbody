@@ -1,4 +1,5 @@
 import type { Exercise } from '../lib/types';
+import { LADDER } from './ladder';
 import { SWAPS } from './muscles';
 import { workouts } from './workouts';
 
@@ -20,10 +21,13 @@ export const applyImpact = (exercises: Exercise[], lowImpact: boolean): Exercise
 export const LIBRARY: Record<string, Exercise> = {};
 for (const { exercises } of Object.values(workouts)) for (const e of [...exercises, ...applyImpact(exercises, true)]) LIBRARY[e.name] ??= e;
 
+// Ook elke trede van de levels. Sets en rust neemt een oefening over van de plek waar ze komt.
+for (const steps of Object.values(LADDER)) for (const { name, reps, tip } of steps) LIBRARY[name] ??= { name, reps, tip, sets: 3, rest: 60 };
+
 /** Zet een andere oefening op dezelfde plek, met evenveel sets en rust. */
 export function swapIn(exercise: Exercise, name: string | undefined): Exercise {
   const other = name ? LIBRARY[name] : undefined;
-  return other ? { ...exercise, name: other.name, reps: other.reps, tip: other.tip, original: exercise.name } : exercise;
+  return other ? { ...exercise, name: other.name, reps: other.reps, tip: other.tip, original: exercise.name, fixed: undefined } : exercise;
 }
 
 /** Waarvoor je een oefening kunt wisselen: dezelfde spieren, en nog niet in deze training. */
@@ -62,5 +66,21 @@ export const EASIER: Record<string, string> = {
   'Tricep Dips': 'Zet je voeten dichterbij en buig je knieën.',
   'Bicycle Crunches': 'Hou één voet op de grond en ga trager.',
   'Glute Bridges': 'Til je heupen minder hoog en hou 1 tel vast.',
+  'Push-Ups op je knieën': 'Duw je af tegen een muur of een aanrecht.',
+  'Push-Ups met voeten hoog': 'Zet je voeten lager, op een stevige trede.',
+  'Archer Push-Ups': 'Buig je andere arm wat meer mee.',
+  'Push-Ups met één arm': 'Zet je hand hoger, op een stevige bank.',
+  'Rows met gebogen knieën': 'Zet je voeten dichter bij je billen.',
+  'Rows met voeten hoog': 'Zet je hielen op de grond.',
+  'Rows met pauze': 'Hou bovenaan maar één tel vast.',
+  'Rows met één arm': 'Help een beetje met je andere hand.',
+  'Squats naar een stoel': 'Leg een kussen op de zitting, dan zak je minder diep.',
+  'Cossack Squats': 'Zak minder diep en hou je vast aan een stoel.',
+  'Squats op één been naar een stoel': 'Tik met je andere hiel de grond aan.',
+  'Pistol Squats': 'Hou een deurpost vast en help met je armen.',
+  'Plank op je knieën': 'Hou het 15 seconden vol en rust even.',
+  'Plank op één been': 'Til je voet maar een klein beetje op.',
+  'Lange Plank': 'Zet je ellebogen dichter bij je schouders.',
+  'L-Sit (tussen 2 stoelen)': 'Trek je knieën op in plaats van je benen te strekken.',
   'Foam Rolling': 'Geen roller? Rol met een tennisbal of rek gewoon wat langer.',
 };

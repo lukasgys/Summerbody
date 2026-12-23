@@ -5,8 +5,10 @@ import { Link } from 'react-router';
 import { Medal } from '../components/Medal';
 import { locale, localize, midSentence, t, td } from '../i18n';
 import { ExerciseThumb } from '../components/ExerciseGuide';
+import { Rungs } from '../components/Rungs';
 import { MuscleMap } from '../components/MuscleMap';
 import { listOf } from '../components/Muscles';
+import { LADDER, LINES, lineOf } from '../data/ladder';
 import { LIBRARY } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { isTimed, records, weekMuscles } from '../lib/log';
@@ -15,6 +17,7 @@ import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessi
 import type { DayKey, Measurement } from '../lib/types';
 import { earned, scores, SERIES } from '../lib/trophies';
 import { useStore } from '../store';
+import { LINE_NAME } from './Levels';
 
 export function Progress() {
   const { state, today, todayKey, toggleWorkout } = useStore();
@@ -48,6 +51,11 @@ export function Progress() {
       <Link className="trophy-link" to="/trofeeen">
         <span className="trophy-row">{mine.slice(-3).map((x) => <Medal key={x.series} tier={x.tier} goal={x.goal} got />)}{!mine.length && <Medal tier={0} goal={1} got={false} />}</span>
         <span><strong>{t('Trofeeën')}</strong><small>{t('{n} van {total} behaald', { n: count, total: SERIES.length * 4 })}</small></span><ChevronRight aria-hidden="true" />
+      </Link>
+
+      <Link className="levels-link" to="/levels">
+        <span><strong>{t('Levels')}</strong><ChevronRight aria-hidden="true" /></span>
+        <dl>{LINES.map((line) => <div key={line}><dt>{t(LINE_NAME[line])}</dt><dd><Rungs now={state.ladder.now[line]} top={state.ladder.top[line]} /><span className="sr-only">{t('Level {n}', { n: state.ladder.now[line] })}, {td(LADDER[line][state.ladder.now[line] - 1].name)}</span></dd></div>)}</dl>
       </Link>
 
       <WeekMuscles week={now} />
@@ -92,7 +100,7 @@ export function Progress() {
         </ul>
       </section>
 
-      <Levels />
+      <Growth />
       <Measurements />
     </div>
     </>
@@ -137,17 +145,17 @@ function Records() {
 }
 
 /** Per training één oefening die veranderde: het aantal van de eerste keer naast dat van de volgende keer. */
-function Levels() {
+function Growth() {
   const { state } = useStore();
   const rows = DAYS.map((d) => d.key).filter((kind) => kind !== 'sunday').flatMap((kind) => {
     const first = state.completions.filter((c) => c.kind === kind).sort((a, b) => a.date.localeCompare(b.date))[0];
     if (!first) return [];
-    const rows = workouts[kind].exercises.map((e) => ({ kind, name: e.name, from: repsAt(e, kind, first.level ?? 0), now: repsAt(e, kind, levelOf(state, kind)) }));
+    const rows = workouts[kind].exercises.filter((e) => !lineOf(e.name)).map((e) => ({ kind, name: e.name, from: repsAt(e, kind, first.level ?? 0), now: repsAt(e, kind, levelOf(state, kind)) }));
     return [rows.find((r) => r.from !== r.now) ?? rows[0]];
   });
   return (
     <section aria-labelledby="niveau">
-      <h2 id="niveau">{t('Jouw niveau')}</h2>
+      <h2 id="niveau">{t('Zo groei je')}</h2>
       <p className="muted">{rows.length ? t('Dit pas je aan door na een training te zeggen hoe zwaar ze was.') : t('Na je eerste training zie je hier hoeveel herhalingen je doet.')}</p>
       {rows.length > 0 && (
         <dl className="compare">

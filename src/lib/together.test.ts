@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beatOf, moveOf, perRound, planOf } from '../data/moves';
 import { LIBRARY } from '../data/variants';
-import { secondsOf } from './level';
+import { secondsOf } from './time';
 
 describe('samen tellen', () => {
   it('kan bij elke oefening met herhalingen, in een tempo dat je kunt volgen', () => {

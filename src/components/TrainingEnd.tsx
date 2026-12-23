@@ -1,11 +1,14 @@
 import { Flame, Share2 } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { workouts } from '../data/workouts';
 import { workOf } from '../data/muscles';
 import { poses } from '../data/poses';
 import { t, td } from '../i18n';
 import { useReturn } from '../lib/back';
+import { newLevels } from '../lib/climb';
+import { play } from '../lib/sound';
+import { LevelUp } from './LevelUp';
 import type { Training } from '../lib/level';
 import { newRecord, totals } from '../lib/log';
 import { isCancel, shareText } from '../lib/native';
@@ -36,6 +39,10 @@ export function TrainingEnd({ week, training, heading, onMore }: { week: number;
   const { sets, reps, minutes } = totals(state.log[id], exercises, state.sets[id] ?? []);
   const record = newRecord(state, id, exercises);
   const title = td(workouts[kind].title);
+  const [ups] = useState(() => (completion?.date === todayKey ? newLevels(state.ladder, id) : []));
+  const [seen, setSeen] = useState(!ups.length);
+  useEffect(() => play(ups.length || fresh.length ? 'level' : 'finish'), []);
+  useEffect(() => { window.scrollTo(0, 0); heading.current?.focus(); }, [seen]);
 
   const share = async () => {
     const facts = [minutes > 0 && t('{n} min', { n: minutes }), t('{n} sets', { n: sets }), reps > 0 && t('{n} herhalingen', { n: reps })].filter(Boolean).join(', ');
@@ -47,6 +54,7 @@ export function TrainingEnd({ week, training, heading, onMore }: { week: number;
     }
   };
 
+  if (!seen) return <LevelUp ups={ups} heading={heading} onDone={() => setSeen(true)} />;
   return (
     <main className="training-end">
       <div className="end-sky">

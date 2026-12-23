@@ -2,8 +2,9 @@ import { Check, ChevronDown, ChevronRight, Flame, Minus, Plus } from 'lucide-rea
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
+import { TimeDialog } from '../components/TimeDialog';
 import { MoveWorkout } from '../components/MoveWorkout';
-import { unlockAudio } from '../components/RestTimer';
+import { unlockAudio } from '../lib/sound';
 import { SunHero } from '../components/Scene';
 import { workouts } from '../data/workouts';
 import { locale, midSentence, t, td } from '../i18n';
@@ -11,9 +12,10 @@ import { useLayer, usePlace } from '../lib/back';
 import { trainingOf } from '../lib/level';
 import { SLOTS, WATER_GOAL } from '../lib/nutrition';
 import {
-  currentWeek, dateOf, dayKeyOf, dayName, DAYS, doneInWeek, estimateMinutes,
+  currentWeek, dateOf, dayKeyOf, dayName, DAYS, doneInWeek,
   isDone, isFinished, nextSession, schedule, toDateKey,
 } from '../lib/program';
+import { estimateMinutes } from '../lib/time';
 import { balance, rescue, sickUntil, streakOf } from '../lib/streak';
 import type { DayKey, MealSlot } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
@@ -27,6 +29,7 @@ export function Today() {
   const navigate = useNavigate();
   const [moved, setMoved] = useState<DayKey | null>(null);
   const [guide, openGuide, closeGuide] = useLayer<string>('guide');
+  const [timing, openTime, closeTime] = useLayer<boolean>('time');
   const [open, setOpen] = usePlace('list', false);
   const { plan, completions } = state;
   const week = currentWeek(plan, today);
@@ -92,7 +95,7 @@ export function Today() {
         ) : planned ? (
           <>
             <h1><button className="hero-title" aria-expanded={open} aria-controls="oefeningen" onClick={() => setOpen(!open)}>{td(workouts[kind].title)} <ChevronDown aria-hidden="true" /></button></h1>
-            <p>{done ? t('Klaar voor vandaag. Goed gedaan.') : t('{n} oefeningen, ongeveer {min} minuten', { n: exercises.length, min: estimateMinutes(exercises) })}</p>
+            <p>{done ? t('Klaar voor vandaag. Goed gedaan.') : t('{n} oefeningen, ongeveer {min} minuten', { n: exercises.length, min: estimateMinutes(exercises) })}{active && !started && <>{' '}<button className="text-btn" aria-haspopup="dialog" onClick={() => openTime(true)}>{t('Pas de tijd aan')}</button></>}</p>
             {open && (
               <div id="oefeningen">
                 <ol className="preview">
@@ -182,6 +185,7 @@ export function Today() {
           {meal && <button className="icon-btn" aria-label={t('{name} is gegeten', { name: plates[meal.key]!.name })} onClick={() => toggleMeal(meal.key)}><Check aria-hidden="true" /></button>}
         </section>
       </div>
+      {timing && <TimeDialog week={week} day={day} onClose={closeTime} />}
       {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
     </>
   );

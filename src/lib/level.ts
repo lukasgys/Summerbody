@@ -1,6 +1,8 @@
 import { applyImpact, swapIn } from '../data/variants';
+import { climbed, rungsOf } from './climb';
 import { exercisesFor, schedule, workoutId } from './program';
-import type { AppState, Completion, DayKey, Exercise, Feel, Kind } from './types';
+import { fit } from './time';
+import type { AppState, Completion, DayKey, Exercise, Feel, Kind, Minutes, Rungs } from './types';
 
 /** Elke stap is een achtste van de herhalingen in het schema: van de helft tot bijna het dubbele. */
 export const MIN_LEVEL = -4;
@@ -48,10 +50,18 @@ export interface Training {
   completion?: Completion;
   /** Alleen de korte versie. */
   short: boolean;
+  /** De tijd waarop de training gemaakt is. */
+  minutes: Minutes;
+  /** De levels waarop de training gemaakt is. */
+  rungs: Rungs;
 }
 
 /** Vijf minuten: twee sets van de eerste twee oefeningen en één van de derde. */
 const shorten = (exercises: Exercise[]) => exercises.slice(0, 3).map((e, i) => ({ ...e, sets: i < 2 ? 2 : 1, rest: Math.min(30, e.rest) }));
+
+/** Wie al begon, houdt dezelfde oefeningen, ook als de tijd later verandert. */
+const minutesOf = (state: AppState, id: string, done: boolean): Minutes =>
+  state.time[id] ?? (done || state.sets[id]?.some((n) => n > 0) ? 0 : (state.plan.minutes ?? 0));
 
 /** Alles over de training van één dag: welke het is, op welk niveau en met welke oefeningen. */
 export function trainingOf(state: AppState, week: number, day: DayKey, asked?: Kind): Training {
@@ -60,18 +70,16 @@ export function trainingOf(state: AppState, week: number, day: DayKey, asked?: K
   const level = found ? (found.level ?? 0) : levelOf(state, kind);
   const id = workoutId(week, day, kind);
   const short = state.short.includes(id);
-  const all = applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact)
-    .map((e) => swapIn(e, state.swaps[id]?.[e.name]))
-    .map((e) => ({ ...e, reps: repsAt(e, kind, level) }));
+  const minutes = minutesOf(state, id, !!found);
+  const rungs = rungsOf(state, id, !!found);
+  const levelled = (e: Exercise) => (e.fixed ? e : { ...e, reps: repsAt(e, kind, level) });
+  const full = climbed(state, id, applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact), rungs);
+  // Eerst passend maken en dan pas wisselen: zo verandert een andere oefening de rest van de training niet.
+  const all = fit(full.map(levelled), kind, minutes).map((e) => {
+    const other = swapIn(e, state.swaps[id]?.[e.name]);
+    return other === e ? e : levelled(other);
+  });
   // Na de korte versie kan iemand toch verdergaan: dan staat de training weer open.
   const completion = found?.short && !short ? undefined : found;
-  return { id, kind, level, exercises: short ? shorten(all) : all, completion, short };
-}
-
-/** Hoelang een oefening op tijd duurt, of niets als je herhalingen telt. */
-export function secondsOf(reps: string): number | undefined {
-  const match = reps.match(/(\d+)(?:-(\d+))? (sec|min)/);
-  if (!match) return undefined;
-  const seconds = Number(match[2] ?? match[1]) * (match[3] === 'min' ? 60 : 1);
-  return /per richting/.test(reps) ? seconds * 2 : seconds;
+  return { id, kind, level, exercises: short ? shorten(all) : all, completion, short, minutes, rungs };
 }

@@ -3,7 +3,8 @@ import { t, td } from '../i18n';
 import { workouts } from '../data/workouts';
 import { ACTIVITIES, GOALS } from '../lib/nutrition';
 import { DAYS, schedule, sortDays } from '../lib/program';
-import type { DayKey, Plan, Profile } from '../lib/types';
+import { TIMES } from '../lib/time';
+import type { DayKey, Minutes, Plan, Profile } from '../lib/types';
 
 export function Choice<T extends string>({ legend, value, options, onChange, columns }: {
   legend: string;
@@ -23,6 +24,23 @@ export function Choice<T extends string>({ legend, value, options, onChange, col
               <strong>{o.name}</strong>
               {o.description && <small>{o.description}</small>}
             </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Vier tijden naast elkaar, en daaronder het volledige schema. */
+export function TimeChoice({ legend, value, onChange }: { legend: string; value: Minutes; onChange: (value: Minutes) => void }) {
+  return (
+    <fieldset className="day-picker time-picker">
+      <legend>{legend}</legend>
+      <div>
+        {TIMES.map((minutes) => (
+          <label key={minutes}>
+            <input type="radio" name="minuten" checked={value === minutes} onChange={() => onChange(minutes)} />
+            <span>{minutes ? <>{minutes}<span className="sr-only"> {t('minuten')}</span></> : t('Volledig schema')}</span>
           </label>
         ))}
       </div>
@@ -98,6 +116,8 @@ export function PlanFields({ value, onChange, children }: { value: Plan; onChang
       <dl className="split" aria-label={t('Je trainingen')}>
         {DAYS.filter((d) => days[d.key].planned).map((d) => <div key={d.key}><dt>{d.name}</dt><dd>{td(workouts[days[d.key].kind].title)}</dd></div>)}
       </dl>
+      <TimeChoice legend={t('Hoeveel minuten wil je per training?')} value={value.minutes ?? 0} onChange={(minutes) => onChange({ ...value, minutes })} />
+      <p className="muted">{value.minutes ? t('Rust inbegrepen. De app kiest de oefeningen en sets die daarin passen.') : t('Alle oefeningen en sets. Dat duurt 25 tot 50 minuten.')} {t('Je kunt dit altijd aanpassen.')}</p>
       <Range label={t('Duur')} value={value.totalWeeks} unit={t('weken')} min={4} max={24} onChange={(totalWeeks) => onChange({ ...value, totalWeeks })} />
       {children}
     </>

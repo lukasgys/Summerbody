@@ -1,3 +1,5 @@
+import { BEGINNER, NORMAL } from '../data/ladder';
+import { startLadder } from '../lib/climb';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
@@ -46,7 +48,7 @@ export function Setup() {
 
   function finish() {
     const startDate = toDateKey(today);
-    update({ profile, food, lowImpact, reminder: remind ? '18:00' : null, levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
+    update({ profile, food, lowImpact, reminder: remind ? '18:00' : null, ladder: startLadder(start === 'nieuw' ? BEGINNER : NORMAL), levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, START[start]])), plan: { ...plan, startDate, moves: [] }, setupDone: true, measurements: [{ date: startDate, weight: profile.weight }] });
   }
 
   return (

@@ -10,6 +10,7 @@ function Thing({ prop }: { prop: Prop }) {
     case 'table': return <path className="fig-prop" d={`M${x} 66h92M${x + 14} 66v65M${x + 82} 66v65`} />;
     case 'wall': return <path className="fig-prop" d={`M${x} -8V131`} />;
     case 'post': return <path className="fig-prop" d={`M${x - 3} 131V-6h8V131`} />;
+    case 'stool': return <path className="fig-prop" d={`M${x} ${prop.y}h34M${x + 5} ${prop.y}V131M${x + 29} ${prop.y}V131`} />;
     case 'roller': return <circle className="fig-prop" cx={x} cy={prop.y} r="8" />;
   }
 }

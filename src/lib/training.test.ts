@@ -4,7 +4,8 @@ import { momentOf, moveOf } from '../data/moves';
 import { workouts } from '../data/workouts';
 import { between, drawBody } from './body';
 import { setLang, td } from '../i18n';
-import { levelOf, MAX_LEVEL, MIN_LEVEL, scaleReps, secondsOf, trainingOf } from './level';
+import { levelOf, MAX_LEVEL, MIN_LEVEL, scaleReps, trainingOf } from './level';
+import { secondsOf } from './time';
 import { defaultCustom, defaultFood, options, slotsFor, weekMenu } from './meals';
 import { DAYS, doneInWeek, moveTargets, schedule, sessions } from './program';
 import { defaultState, demoState, parseState } from './storage';
@@ -174,6 +175,6 @@ describe('bewegende tekeningen', () => {
         if (pose.front && !pose.top) for (const [x, y] of pose.hands) expect(Math.hypot(x - pose.shoulder[0], y - pose.shoulder[1]), name).toBeGreaterThan(25);
       }
     }
-    expect(moving).toBe(Object.keys(HOWTO).length - 4);
+    expect(moving).toBe(Object.keys(HOWTO).length - 8);
   });
 });

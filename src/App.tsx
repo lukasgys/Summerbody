@@ -4,6 +4,8 @@ import { t } from './i18n';
 import { useBackButton } from './lib/back';
 import { Layout } from './components/Layout';
 import { CustomPlanPage, FoodPreferences } from './pages/FoodPages';
+import { ChallengePage } from './pages/ChallengePage';
+import { Levels } from './pages/Levels';
 import { NotFound, Privacy, Terms } from './pages/Info';
 import { Nutrition } from './pages/Nutrition';
 import { Progress } from './pages/Progress';
@@ -35,12 +37,14 @@ function Root() {
 const pages = [
   { path: '/setup', element: <Setup />, errorElement: <Crash /> },
   { path: '/training/:week/:day/:kind?', element: <TrainingPage />, errorElement: <Crash /> },
+  { path: '/uitdaging', element: <ChallengePage />, errorElement: <Crash /> },
   {
     element: <Layout />,
     errorElement: <Crash />,
     children: [
       { path: '/', element: <Today /> },
       { path: '/reeks', element: <Streak /> },
+      { path: '/levels', element: <Levels /> },
       { path: '/trofeeen', element: <Trophies /> },
       { path: '/workouts', element: <Workouts /> },
       { path: '/workout/:day', element: <WorkoutPage /> },

@@ -1,4 +1,4 @@
-import { tick } from '../components/RestTimer';
+import { tick } from './sound';
 import { getLang } from '../i18n';
 
 // Hier zelf bepaald, zodat de plugin helemaal uit de webversie valt.

@@ -5,11 +5,14 @@ import { WATER_GOAL } from './lib/nutrition';
 import { levelOf, trainingOf } from './lib/level';
 import { pastOf } from './lib/trophies';
 import { buyFreeze, carryGame, creditsFor, rescueStreak, setSick, settle } from './lib/streak';
+import { addAttempt } from './lib/challenge';
+import { chooseRung, settleLadder } from './lib/climb';
+import { setSound } from './lib/sound';
 import { archive, MAX_GAP } from './lib/log';
 import { syncBars, syncReminders } from './lib/native';
 import { remindersOf } from './lib/reminders';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
-import type { AppState, DayKey, Feel, Kind, MealSlot, Measurement } from './lib/types';
+import type { AppState, Attempt, DayKey, Feel, Kind, Line, MealSlot, Measurement, Minutes, Rung } from './lib/types';
 
 interface Store {
   state: AppState;
@@ -22,8 +25,12 @@ interface Store {
   toggleWorkout: (week: number, day: DayKey, kind?: Kind) => void;
   /** Kies de korte versie van vijf minuten, of toch de hele training. */
   setShort: (week: number, day: DayKey, on: boolean) => void;
+  /** Hoeveel minuten: voor één training, of voortaan voor alles waar je nog niet aan begon. */
+  setTime: (week: number, day: DayKey, minutes: Minutes, always: boolean, kind?: Kind) => void;
   setFeel: (week: number, day: DayKey, feel: Feel) => void;
   moveWorkout: (week: number, day: DayKey, to: DayKey) => void;
+  setRung: (line: Line, rung: Rung) => void;
+  addAttempt: (attempt: Attempt) => void;
   setWater: (glasses: number) => void;
   toggleMeal: (slot: MealSlot) => void;
   addMeasurement: (m: Measurement) => void;
@@ -63,6 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   if (state !== saved) setState(state);
   // Voor het tekenen, zodat elk onderdeel meteen de juiste taal gebruikt.
   setLang(state.lang);
+  setSound(state.sound);
   const todayKey = toDateKey(today);
 
   useEffect(() => saveState(state), [state]);
@@ -88,7 +96,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update: (patch) => setState((s) => ({ ...s, ...patch })),
       setSets: (week, day, exercise, done, asked, reps = 0, seconds = 0) =>
         setState((s) => {
-          const { id, kind, level, exercises, short } = trainingOf(s, week, day, asked);
+          const { id, kind, level, exercises, short, minutes, rungs } = trainingOf(s, week, day, asked);
           const found = s.completions.find((c) => c.week === week && c.day === day);
           const row = exercises.map((_, i) => (i === exercise ? done : (s.sets[id]?.[i] ?? 0)));
           const complete = exercises.every((e, i) => row[i] >= e.sets);
@@ -101,17 +109,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const before = old.sets[name] ?? [];
           // Een set die je weer opent, verliest haar aantal.
           const counts = Array.from({ length: done }, (_, i) => (i === done - 1 && done > row0(s.sets[id], exercise) ? reps : (before[i] ?? 0)));
+          const entry = { date: todayKey, time: old.time + Math.min(MAX_GAP, seconds), sets: { ...old.sets, [name]: counts } };
           return {
             ...s,
-            log: { ...s.log, [id]: { date: todayKey, time: old.time + Math.min(MAX_GAP, seconds), sets: { ...old.sets, [name]: counts } } },
+            log: { ...s.log, [id]: entry },
+            ladder: settleLadder(s.ladder, id, rungs, entry),
+            rungs: { ...s.rungs, [id]: rungs },
             sets: { ...s.sets, [id]: row },
+            time: { ...s.time, [id]: minutes },
             game: { ...s.game, earned: { ...s.game.earned, [id]: earned } },
             completions: complete ? [...others, found && !keep ? found : { week, day, date: keep?.date ?? todayKey, kind, level, ...(short && { short }) }] : keep ? s.completions : others,
           };
         }),
       toggleWorkout: (week, day, asked) =>
         setState((s) => {
-          const { id, kind, level, completion } = trainingOf(s, week, day, asked);
+          const { id, kind, level, completion, minutes, rungs } = trainingOf(s, week, day, asked);
           const others = s.completions.filter((c) => c.week !== week || c.day !== day);
           const { [id]: _earned, ...earned } = s.game.earned;
           const short = s.short.filter((x) => x !== id);
@@ -120,10 +132,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const { [id]: _, ...rest } = s.sets;
           const { [id]: _log, ...log } = s.log;
           return completion
-            ? { ...s, sets: rest, log, short, game: { ...s.game, earned }, completions: others }
+            ? { ...s, sets: rest, log, ladder: settleLadder(s.ladder, id, rungs, undefined), rungs: Object.fromEntries(Object.entries(s.rungs).filter(([x]) => x !== id)), short, game: { ...s.game, earned }, completions: others }
             : {
                 ...s,
                 sets: { ...s.sets, [id]: exercises.map((e) => e.sets) },
+                time: { ...s.time, [id]: minutes },
+                rungs: { ...s.rungs, [id]: rungs },
                 short,
                 game: { ...s.game, earned: { ...earned, [id]: creditsFor(exercises, exercises.map((e) => e.sets), true) } },
                 completions: [...others, { week, day, date: todayKey, kind, level }],
@@ -141,6 +155,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const { id } = trainingOf(s, week, day);
           const others = s.short.filter((x) => x !== id);
           return { ...s, short: on ? [...others, id] : others };
+        }),
+      setTime: (week, day, minutes, always, asked) =>
+        setState((s) => {
+          const { id } = trainingOf(s, week, day, asked);
+          const { [id]: _, ...time } = s.time;
+          return {
+            ...s,
+            short: s.short.filter((x) => x !== id),
+            time: always ? time : { ...time, [id]: minutes },
+            plan: always ? { ...s.plan, minutes } : s.plan,
+          };
         }),
       setFeel: (week, day, feel) =>
         setState((s) => ({ ...s, completions: s.completions.map((c) => (c.week === week && c.day === day ? { ...c, feel } : c)) })),
@@ -160,10 +185,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             sets: carry(s.sets),
             log: carry(s.log),
             swaps: carry(s.swaps),
+            time: carry(s.time),
+            rungs: carry(s.rungs),
+            ladder: { ...s.ladder, by: Object.fromEntries(Object.entries(s.ladder.by).map(([line, x]) => [line, x.id === was ? { ...x, id: next } : x])) },
             short: s.short.map((x) => (x === was ? next : x)),
             game: { ...s.game, earned: carry(s.game.earned) },
           };
         }),
+      setRung: (line, rung) => setState((s) => ({ ...s, ladder: chooseRung(s.ladder, line, rung) })),
+      addAttempt: (attempt) => setState((s) => ({ ...s, challenges: addAttempt(s.challenges, attempt) })),
       setWater: (glasses) => setState((s) => ({ ...s, water: { ...s.water, [todayKey]: Math.min(WATER_GOAL, Math.max(0, glasses)) } })),
       toggleMeal: (slot) =>
         setState((s) => {
@@ -185,7 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           plan: { ...s.plan, startDate: todayKey, moves: [] },
           levels: Object.fromEntries(DAYS.map((d): [Kind, number] => [d.key, levelOf(s, d.key)])),
-          completions: [], sets: {}, swaps: {}, short: [], log: archive(s.log, s.plan.startDate), game: { ...carryGame(s.game), past: pastOf(s) },
+          completions: [], sets: {}, swaps: {}, short: [], time: {}, rungs: {}, ladder: { ...s.ladder, by: {} }, log: archive(s.log, s.plan.startDate), game: { ...carryGame(s.game), past: pastOf(s) },
         })),
       startDemo: () => setState((s) => demoState(new Date(), s.theme, s.lang)),
       reset: () => setState((s) => ({ ...defaultState(), theme: s.theme, lang: s.lang })),

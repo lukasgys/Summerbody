@@ -136,16 +136,6 @@ export function exercisesFor(kind: Kind, week: number, totalWeeks: number): Exer
   }));
 }
 
-/** Ongeveer 40 seconden werk per set plus de rust, afgerond op 5 minuten. */
-export function estimateMinutes(exercises: Exercise[]): number {
-  const seconds = exercises.reduce((total, e) => {
-    const minutes = e.reps.match(/(\d+)(?:-(\d+))? min/);
-    const work = minutes ? Number(minutes[2] ?? minutes[1]) * 60 : 40;
-    return total + e.sets * (work + e.rest);
-  }, 0);
-  return Math.max(5, Math.round(seconds / 300) * 5);
-}
-
 export const workoutId = (week: number, day: DayKey, kind: Kind) => `${week}-${day}-${kind}`;
 
 export const isDone = (completions: Completion[], week: number, day: DayKey) =>

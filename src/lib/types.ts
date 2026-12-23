@@ -12,10 +12,24 @@ export interface Exercise {
   tip: string;
   /** De oefening uit het schema, als iemand haar gewisseld heeft. */
   original?: string;
+  /** Een oefening van je level: het aantal volgt je eigen vorige keer. */
+  fixed?: boolean;
 }
 
 /** Welke training het is. Elke training heet naar de dag waarop ze in het volledige schema staat. */
 export type Kind = DayKey;
+
+/** De vier bewegingen waarin je een level hebt. */
+export type Line = 'push' | 'pull' | 'legs' | 'core';
+export type Rung = 1 | 2 | 3 | 4 | 5;
+export type Rungs = Record<Line, Rung>;
+export interface Ladder {
+  /** Op welk level je nu traint, en het hoogste dat je al haalde. */
+  now: Rungs;
+  top: Rungs;
+  /** Welke workout je het laatst een level hoger bracht, en je hoogste level daarvoor. */
+  by: Partial<Record<Line, { id: string; top: Rung }>>;
+}
 
 export interface Workout {
   title: string;
@@ -74,11 +88,16 @@ export interface Profile {
   activity: Activity;
 }
 
+/** Hoeveel minuten iemand per training wil. Nul betekent: het volledige schema. */
+export type Minutes = 0 | 10 | 15 | 20 | 30;
+
 export interface Plan {
   /** Dag waarop het programma begon, als JJJJ-MM-DD. */
   startDate: string;
   totalWeeks: number;
   trainingDays: DayKey[];
+  /** Wie de app al gebruikte voor je dit kon kiezen, heeft hier niets staan en houdt het volledige schema. */
+  minutes?: Minutes;
   /** Trainingen die voor één week naar een andere dag gaan. */
   moves?: { week: number; from: DayKey; to: DayKey }[];
 }
@@ -119,6 +138,14 @@ export interface Measurement {
 /** Hoe een voorbije dag meetelt voor je reeks. */
 export type DayMark = 'done' | 'rest' | 'freeze' | 'pause' | 'missed';
 
+/** Een uitdaging die je deed, met de maandag van die week. */
+export interface Attempt {
+  week: string;
+  id: ChallengeId;
+  count: number;
+}
+export type ChallengeId = 'squats' | 'pushups' | 'plank' | 'climbers';
+
 /** Reeks en credits. */
 export interface Game {
   /** Voorbije dagen (JJJJ-MM-DD). Vandaag staat er nog niet bij. */
@@ -155,6 +182,8 @@ export interface AppState {
   reminder: string | null;
   /** Ook 's avonds, als de training van vandaag nog niet gedaan is. */
   evening: boolean;
+  /** Klanken en trillen tijdens het trainen. */
+  sound: boolean;
   /** Hardop meetellen bij samen trainen. */
   voice: boolean;
   /** Samen trainen op een trager tempo. */
@@ -170,6 +199,13 @@ export interface AppState {
   swaps: Record<string, Record<string, string>>;
   /** Workouts waarvoor iemand de korte versie koos. */
   short: string[];
+  /** De tijd per workout: gekozen voor één keer, of vastgelegd zodra iemand begint. */
+  time: Record<string, Minutes>;
+  ladder: Ladder;
+  /** Je levels op het moment dat je aan een workout begon. */
+  rungs: Record<string, Rungs>;
+  /** Je beste poging per week. */
+  challenges: Attempt[];
   game: Game;
   measurements: Measurement[];
   /** Glazen water per dag (JJJJ-MM-DD). */

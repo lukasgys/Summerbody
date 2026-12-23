@@ -54,13 +54,15 @@ const STEPS: Record<string, Step[]> = {
   Burpees: burpee([step('push', 180), step('jumpReach', 420, 80)]),
   'Burpees zonder sprong': burpee([step('reach', 700, 300)]),
   'Prone Y-Raises': [step('proneFlat', 800, 350), step('yLift', 800, 350)],
+  'Archer Push-Ups': [step('archerUp', 800, 250), step('archerNear', 800, 250), step('archerUp', 800, 250), step('archerFar', 800, 250)],
+  'Rows met pauze': [step('rowDown', 900, 300), step('rowUp', 1100, 2000)],
   'Yoga Flow': [
     step('reach', 1600, 500), step('fold', 1200, 1200), step(shift('plank', -43), 1300, 1200), step(shift('dogStill', -43), 1300, 1500), step('fold', 1600, 600),
   ],
   Walking: [step('walkA', 330), step('passNear', 330), step('walkB', 330), step('passFar', 330)],
 };
 /** Hier hou je een houding vast, of zijn het losse oefeningen. */
-const STILL = ['Plank', 'Reverse Plank', 'Light Stretching', 'Foam Rolling'];
+const STILL = ['Plank', 'Plank op je knieën', 'Plank op één been', 'Lange Plank', 'L-Sit (tussen 2 stoelen)', 'Reverse Plank', 'Light Stretching', 'Foam Rolling'];
 
 /** De haltes waar een oefening langs gaat, of niets als ze stil hoort te blijven. */
 export function moveOf(name: string): Step[] | undefined {
@@ -74,9 +76,9 @@ export function moveOf(name: string): Step[] | undefined {
 const lengthOf = (move: Step[]) => move.reduce((sum, s) => sum + s.wait + s.go, 0);
 
 /** Hier zit in één rondje een herhaling links en een rechts, en telt elke stap. */
-const DOUBLE = ['High Knees', 'Marcheren op de plaats', 'Jump Lunges'];
-/** Hier doe je eerst alles met je ene been en dan met je andere. */
-const ONE_LEG = ['Lunges', 'Lunges naar achter', 'Bulgarian Split Squats'];
+const DOUBLE = ['High Knees', 'Marcheren op de plaats', 'Jump Lunges', 'Archer Push-Ups'];
+/** Hier doe je eerst alles met je ene been of arm en dan met je andere. */
+const ONE_LEG = ['Lunges', 'Lunges naar achter', 'Bulgarian Split Squats', 'Cossack Squats', 'Squats op één been naar een stoel', 'Pistol Squats', 'Push-Ups met één arm', 'Rows met één arm'];
 
 /** Zoveel herhalingen zitten er in één rondje van de beweging. */
 export const perRound = (name: string) => (DOUBLE.includes(name) ? 2 : 1);

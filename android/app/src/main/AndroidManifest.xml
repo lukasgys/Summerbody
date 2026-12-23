@@ -39,6 +39,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Voelbaar signaal als een set of de rust klaar is. Android vraagt hier niets voor. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Een herinnering mag een paar minuten later komen. Zonder deze toestemming vraagt Google Play er ook geen uitleg over. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

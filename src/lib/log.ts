@@ -29,6 +29,9 @@ export function previous(state: AppState, id: string, name: string, set: number)
   return last?.sets[name][set] || undefined;
 }
 
+/** Je beste set ooit in deze oefening. */
+export const bestOf = (state: AppState, name: string) => Math.max(0, ...Object.values(state.log).flatMap((e) => e.sets[name] ?? []));
+
 export interface Best {
   name: string;
   timed: boolean;

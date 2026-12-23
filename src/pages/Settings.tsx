@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Choice, PlanFields, ProfileFields } from '../components/fields';
 import { LanguageChoice } from '../components/Language';
+import { play, setSound, unlockAudio } from '../lib/sound';
 import { ANDROID, askNotifications, isCancel, saveFile, shareText } from '../lib/native';
 import { useDialog, useLayer } from '../lib/back';
 import { currentWeek, DAYS } from '../lib/program';
@@ -76,7 +77,7 @@ export function Settings() {
         <ProfileFields value={profile} onChange={setProfile} />
       </details>
       <details>
-        <summary><strong>{t('Schema')}</strong><span>{t('{days}, {n} weken', { days: DAYS.filter((d) => state.plan.trainingDays.includes(d.key)).map((d) => midSentence(d.short)).join(', '), n: state.plan.totalWeeks })}</span></summary>
+        <summary><strong>{t('Schema')}</strong><span>{t('{days}, {n} weken', { days: DAYS.filter((d) => state.plan.trainingDays.includes(d.key)).map((d) => midSentence(d.short)).join(', '), n: state.plan.totalWeeks })}, {state.plan.minutes ? t('{n} min per training', { n: state.plan.minutes }) : midSentence(t('Volledig schema'))}</span></summary>
         <PlanFields value={plan} onChange={setPlan} />
       </details>
       <Link className="row-link" to="/eetvoorkeuren">
@@ -84,6 +85,7 @@ export function Settings() {
       </Link>
       <label className="check"><input type="checkbox" checked={state.shopping.on === true} onChange={(e) => update({ shopping: { ...state.shopping, on: e.target.checked } })} /> {t('Boodschappenlijst bij Voeding')}</label>
       <label className="check"><input type="checkbox" checked={state.lowImpact} onChange={(e) => update({ lowImpact: e.target.checked })} /> {t('Oefeningen zonder springen')}</label>
+      <label className="check"><input type="checkbox" checked={state.sound} onChange={(e) => { const sound = e.target.checked; update({ sound }); setSound(sound); unlockAudio(); play('set'); }} /> {t('Geluid en trillen tijdens het trainen')}</label>
       {ANDROID && (
         <div className="reminder">
           <label className="check"><input type="checkbox" checked={state.reminder !== null} onChange={(e) => setReminder(e.target.checked ? '18:00' : null)} /> {t('Herinner me op trainingsdagen')}</label>

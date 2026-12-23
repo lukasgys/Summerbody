@@ -26,6 +26,10 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 - Samen trainen: de figuur doet elke herhaling voor en een stem telt mee in jouw taal
 - Een reeks die je rustdagen meetelt, credits per afgewerkte oefening, een freeze voor een gemiste dag en een pauze als je ziek bent
 - Twintig trofeeën die je alleen met echte trainingen verdient
+- Je kiest hoeveel tijd je hebt (10, 15, 20 of 30 minuten, of het volledige schema); de app kiest de oefeningen en sets die daarin passen, voor één training of voortaan
+- Vijf levels voor duwen, trekken, benen en core: haal je het doel in twee sets, dan krijg je een zwaardere oefening
+- Een uitdaging van één minuut waarin je het vier weken lang tegen jezelf opneemt
+- Klanken en trillen als een set, de rust of de training klaar is, ter plekke berekend zonder geluidsbestanden en uit te zetten
 - Een training van vijf minuten voor dagen waarop je geen zin hebt
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
 - Tik op een oefening en je ziet met tekeningen en beweging hoe je ze uitvoert

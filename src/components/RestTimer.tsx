@@ -1,45 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import { t } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-
-let audio: AudioContext | undefined;
-
-/** Browsers laten geluid pas toe na een tik; roep dit dus aan vanuit een klik. */
-export function unlockAudio() {
-  try {
-    audio ??= new AudioContext();
-    void audio.resume();
-  } catch {
-    // Zonder geluid blijft de timer gewoon zichtbaar.
-  }
-}
-
-/** Een korte tik per herhaling. */
-export function tick() {
-  if (!audio) return;
-  const osc = audio.createOscillator(), gain = audio.createGain();
-  osc.frequency.value = 1200;
-  gain.gain.setValueAtTime(0.15, audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.06);
-  osc.connect(gain).connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime + 0.07);
-}
-
-export function signal() {
-  navigator.vibrate?.([200, 100, 200]);
-  if (!audio) return;
-  [0, 0.25].forEach((delay) => {
-    const osc = audio!.createOscillator();
-    const gain = audio!.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.2, audio!.currentTime + delay);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio!.currentTime + delay + 0.2);
-    osc.connect(gain).connect(audio!.destination);
-    osc.start(audio!.currentTime + delay);
-    osc.stop(audio!.currentTime + delay + 0.2);
-  });
-}
+import { play } from '../lib/sound';
 
 interface Props {
   seconds: number;
@@ -62,10 +24,12 @@ export function RestTimer({ seconds, next, onClose }: Props) {
     return () => clearInterval(id);
   }, []);
 
+  useEffect(() => { if (left > 0 && left <= 3) play('count'); }, [left]);
+
   useEffect(() => {
     if (!done || signalled.current) return;
     signalled.current = true;
-    signal();
+    play('go');
     const id = setTimeout(onClose, 4000);
     return () => clearTimeout(id);
   }, [done, onClose]);

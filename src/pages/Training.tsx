@@ -5,7 +5,7 @@ import { ExerciseGuide } from '../components/ExerciseGuide';
 import { MovingFigure } from '../components/MovingFigure';
 import { MuscleMap } from '../components/MuscleMap';
 import { Muscles } from '../components/Muscles';
-import { signal, unlockAudio } from '../components/RestTimer';
+import { play, unlockAudio } from '../lib/sound';
 import { Sun } from '../components/Scene';
 import { SwapDialog } from '../components/SwapDialog';
 import { SLOW, Together } from '../components/Together';
@@ -14,10 +14,11 @@ import { moveOf } from '../data/moves';
 import { workOf } from '../data/muscles';
 import { swapsFor } from '../data/variants';
 import { workouts } from '../data/workouts';
-import { t, td } from '../i18n';
+import { t, td, type Key } from '../i18n';
 import { useLayer, useLeave } from '../lib/back';
-import { secondsOf, trainingOf } from '../lib/level';
-import { isCounted, isTimed, MAX_GAP, previous, stepOf, targetOf } from '../lib/log';
+import { trainingOf } from '../lib/level';
+import { secondsOf } from '../lib/time';
+import { bestOf, isCounted, isTimed, MAX_GAP, previous, stepOf, targetOf } from '../lib/log';
 import type { DayKey, Exercise } from '../lib/types';
 import { useAwake } from '../lib/useAwake';
 import { clock, useCountdown } from '../lib/useCountdown';
@@ -44,7 +45,8 @@ export function TrainingPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const touch = useRef<{ x: number; y: number }>();
   useAwake();
-  useEffect(() => hush, []);
+  const speech = useRef<number>();
+  useEffect(() => () => { clearTimeout(speech.current); hush(); }, []);
 
   const week = Number(params.week);
   const valid = Number.isInteger(week) && week >= 1 && week <= state.plan.totalWeeks && Object.hasOwn(workouts, params.day!) && (!params.kind || Object.hasOwn(workouts, params.kind));
@@ -85,14 +87,16 @@ export function TrainingPage() {
     const order = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length);
     const next = more ? index : order.find((i) => i !== index && !isReady(exercises[i], i));
     const talk = together && state.voice && spoken;
-    if (next === undefined) {
-      if (talk) say(t('Sterk gedaan'), true);
-      return;
-    }
+    // Het einde heeft zijn eigen klank, zie TrainingEnd. De stem wacht tot die voorbij is.
+    const after = (text: string, ms: number) => { if (talk) speech.current = window.setTimeout(() => say(text, true), state.sound ? ms : 0); };
+    if (next === undefined) return after(t('Sterk gedaan'), 1500);
+    const best = bestOf(state, exercise.name);
+    const better = best > 0 && amount > best;
+    play(better ? 'record' : 'set');
     setChosen(next);
     if (together) setTogether({});
     if (exercise.rest > 0) setRest({ id: Date.now(), seconds: exercise.rest });
-    if (talk) say(`${exercise.rest > 0 ? t('Goed zo. {n} seconden rust.', { n: exercise.rest }) : t('Goed zo.')}${more ? '' : ` ${t('Daarna: {next}', { next: td(exercises[next].name) })}`}`, true);
+    after(`${exercise.rest > 0 ? t('Goed zo. {n} seconden rust.', { n: exercise.rest }) : t('Goed zo.')}${more ? '' : ` ${t('Daarna: {next}', { next: td(exercises[next].name) })}`}`, better ? 700 : 350);
   };
   const startTogether = (amount: number) => {
     unlockAudio();
@@ -161,7 +165,7 @@ export function TrainingPage() {
             <p className="work-done">{logged.length ? logged.join(', ') : t('Alle sets zijn gedaan.')}</p>
           ) : seconds ? (
             <Hold
-              key={`${exercise.name}-${count}`} seconds={seconds} prepare={isTimed(exercise.reps) ? PREPARE : 0} turn={/per richting/.test(exercise.reps)}
+              key={`${exercise.name}-${count}`} seconds={seconds} prepare={isTimed(exercise.reps) ? PREPARE : 0} turn={/per richting/.test(exercise.reps) ? 'Wissel van richting' : exercise.name === 'Plank op één been' ? 'Wissel van been' : undefined}
               goal={td(exercise.reps)} auto={!!together && isTimed(exercise.reps)} spoken={!!together && state.voice && spoken} onDone={(held) => finishSet(isCounted(exercise.reps) ? (held ?? targetOf(exercise.reps)) : 0)}
             />
           ) : follows ? (
@@ -224,7 +228,8 @@ function Count({ reps, set, onDone, onTogether }: { reps: string; set: number; o
 }
 
 function Rest({ seconds, onDone, children }: { seconds: number; onDone: () => void; children: React.ReactNode }) {
-  const { left, total, extend } = useCountdown(seconds, true, () => { signal(); onDone(); });
+  const { left, total, extend } = useCountdown(seconds, true, () => { play('go'); onDone(); });
+  useEffect(() => { if (left > 0 && left <= 3) play('count'); }, [left]);
   return (
     <section className="work">
       <div className="work-line"><strong>{children}</strong></div>
@@ -239,28 +244,29 @@ function Rest({ seconds, onDone, children }: { seconds: number; onDone: () => vo
 }
 
 /** Een oefening op tijd. Geeft terug hoeveel seconden je het volhield, of niets als de klok niet liep. */
-function Hold({ seconds, prepare, turn, goal, auto, spoken, onDone }: { seconds: number; prepare: number; turn: boolean; goal: string; auto: boolean; spoken: boolean; onDone: (held?: number) => void }) {
-  const { left, running, start, pause } = useCountdown(seconds + prepare, auto, () => { signal(); onDone(seconds); });
+function Hold({ seconds, prepare, turn, goal, auto, spoken, onDone }: { seconds: number; prepare: number; turn?: Key; goal: string; auto: boolean; spoken: boolean; onDone: (held?: number) => void }) {
+  const { left, running, start, pause } = useCountdown(seconds + prepare, auto, () => onDone(seconds));
   const touched = running || left < seconds + prepare;
   const preparing = touched && left > seconds;
-  const half = turn && left <= seconds / 2;
+  const half = !!turn && left <= seconds / 2;
   const shown = preparing ? left - seconds : Math.min(left, seconds);
 
   // Een signaal bij de start en halverwege, want tijdens een plank kijk je niet naar je scherm.
   const begun = touched && !preparing;
-  useEffect(() => { if (begun && prepare) signal(); }, [begun, prepare]);
-  useEffect(() => { if (half) signal(); }, [half]);
+  useEffect(() => { if (begun && prepare) play('go'); }, [begun, prepare]);
+  useEffect(() => { if (half) play('go'); }, [half]);
   useEffect(() => {
-    if (!spoken || !running) return;
-    if (shown <= 3 && shown > 0) say(String(shown));
-    else if (!preparing && half && left === Math.floor(seconds / 2)) say(t('Wissel van richting'));
+    if (!running) return;
+    if (shown <= 3 && shown > 0) { if (spoken) say(String(shown)); else play('count'); }
+    else if (!spoken) return;
+    else if (!preparing && turn && half && left === Math.floor(seconds / 2)) say(t(turn));
     else if (!preparing && shown === 10 && seconds > 20) say(t('Nog 10 seconden'));
   }, [shown]);
 
   return (
     <>
       <p className="number countdown" role="timer" aria-label={t('Tijd voor deze set')}>{clock(shown)}</p>
-      <p className="goal" aria-live="polite">{preparing ? t('Maak je klaar') : half ? t('Wissel van richting') : begun && running ? t('Hou vol') : t('Doel: {reps}', { reps: goal })}</p>
+      <p className="goal" aria-live="polite">{preparing ? t('Maak je klaar') : turn && half ? t(turn) : begun && running ? t('Hou vol') : t('Doel: {reps}', { reps: goal })}</p>
       <div className="btn-row">
         <button className="btn big" onClick={() => onDone(begun ? seconds - left : undefined)}>{t('Set klaar')}</button>
         <button className="btn primary big" onClick={() => { unlockAudio(); if (running) pause(); else start(); }}>

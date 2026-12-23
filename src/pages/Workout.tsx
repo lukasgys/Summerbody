@@ -5,15 +5,18 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { FeelChoice } from '../components/FeelChoice';
 import { MoveWorkout } from '../components/MoveWorkout';
-import { RestTimer, unlockAudio } from '../components/RestTimer';
+import { RestTimer } from '../components/RestTimer';
 import { Muscles } from '../components/Muscles';
+import { TimeDialog } from '../components/TimeDialog';
 import { SwapDialog } from '../components/SwapDialog';
 import { EASIER, swapsFor } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { useLayer, useReturn } from '../lib/back';
+import { play, unlockAudio } from '../lib/sound';
 import { trainingOf } from '../lib/level';
 import { isCounted, targetOf } from '../lib/log';
-import { currentWeek, dayName, estimateMinutes } from '../lib/program';
+import { currentWeek, dayName } from '../lib/program';
+import { estimateMinutes } from '../lib/time';
 import type { DayKey } from '../lib/types';
 import { useStore } from '../store';
 import { NotFound } from './Info';
@@ -25,6 +28,7 @@ export function WorkoutPage() {
   const [timer, setTimer] = useState<{ id: number; seconds: number; next: string } | null>(null);
   const [guide, setGuide, closeGuide] = useLayer<string>('guide');
   const [swap, setSwap, closeSwap] = useLayer<string>('swap');
+  const [timing, openTime, closeTime] = useLayer<boolean>('time');
   const goBack = useReturn();
   const closeTimer = useCallback(() => setTimer(null), []);
 
@@ -48,6 +52,7 @@ export function WorkoutPage() {
   const finishSet = (index: number) => {
     unlockAudio();
     const exercise = exercises[index];
+    play('set');
     const count = (sets[index] ?? 0) + 1;
     setSets(week, day, index, count, asked, isCounted(exercise.reps) ? targetOf(exercise.reps) : 0);
     const other = exercises.find((e, i) => i !== index && (sets[i] ?? 0) < e.sets);
@@ -60,7 +65,7 @@ export function WorkoutPage() {
       <Link className="back" to="/workouts" onClick={(e) => { e.preventDefault(); goBack('/workouts'); }}><ArrowLeft aria-hidden="true" /> {t('Workouts')}</Link>
       <header>
         <h1>{td(workouts[kind].title)}</h1>
-        <p>{t('{day}, week {week}. Ongeveer {min} minuten.', { day: dayName(day), week, min: estimateMinutes(exercises) })}</p>
+        <p>{t('{day}, week {week}. Ongeveer {min} minuten.', { day: dayName(day), week, min: estimateMinutes(exercises) })}{!done && doneSets === 0 && <>{' '}<button className="text-btn" aria-haspopup="dialog" onClick={() => openTime(true)}>{t('Pas de tijd aan')}</button></>}</p>
         <div className="bar" role="progressbar" aria-label={t('Voortgang van de workout')} aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={doneSets}>
           <span style={{ width: `${(doneSets / totalSets) * 100}%` }} />
         </div>
@@ -133,6 +138,7 @@ export function WorkoutPage() {
       </button>
       {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
       {swapping >= 0 && <SwapDialog name={exercises[swapping].name} options={optionsFor(swapping)} onPick={(name) => swapExercise(week, day, swapping, name, asked)} onClose={closeSwap} />}
+      {timing && <TimeDialog week={week} day={day} kind={asked} onClose={closeTime} />}
       {timer && <RestTimer key={timer.id} seconds={timer.seconds} next={timer.next} onClose={closeTimer} />}
     </div>
   );

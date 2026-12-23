@@ -1,7 +1,11 @@
 import { addDays, dateOf, DAYS, exercisesFor, mondayOf, sessions, sortDays, toDateKey, workoutId } from './program';
 import { recipes } from '../data/recipes';
 import { LIBRARY } from '../data/variants';
+import { NORMAL } from '../data/ladder';
+import { challengeOf, cleanChallenges } from './challenge';
+import { cleanLadder, cleanRungs, startLadder } from './climb';
 import { trainingOf, levelOf } from './level';
+import { isMinutes } from './time';
 import { emptyGame, FREEZE_PRICE, MAX_FREEZES, startGame } from './streak';
 import { isCounted, targetOf } from './log';
 import { deviceLang, isLang } from '../i18n';
@@ -18,7 +22,7 @@ export function defaultState(today = new Date()): AppState {
     demo: false,
     lang: deviceLang(),
     theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
-    plan: { startDate: toDateKey(today), totalWeeks: 12, trainingDays: ['tuesday', 'wednesday', 'thursday', 'friday'] },
+    plan: { startDate: toDateKey(today), totalWeeks: 12, trainingDays: ['tuesday', 'wednesday', 'thursday', 'friday'], minutes: 30 },
     profile: { weight: 75, height: 175, age: 25, gender: 'male', goal: 'cut', activity: 'moderate' },
     food: defaultFood(),
     custom: defaultCustom(),
@@ -27,6 +31,7 @@ export function defaultState(today = new Date()): AppState {
     levels: {},
     reminder: null,
     evening: true,
+    sound: true,
     voice: true,
     slow: false,
     completions: [],
@@ -34,6 +39,10 @@ export function defaultState(today = new Date()): AppState {
     log: {},
     swaps: {},
     short: [],
+    time: {},
+    ladder: startLadder(NORMAL),
+    rungs: {},
+    challenges: [],
     game: emptyGame(),
     measurements: [],
     water: {},
@@ -187,6 +196,7 @@ export function parseState(value: any): AppState | undefined {
     plan: {
       ...value.plan,
       trainingDays: sortDays(value.plan.trainingDays),
+      minutes: isMinutes(value.plan.minutes) ? value.plan.minutes : 0,
       moves: Array.isArray(value.plan.moves) ? value.plan.moves.filter((m: any) => isDay(m?.from) && isDay(m?.to)) : [],
     },
     profile: { ...base.profile, ...value.profile },
@@ -198,10 +208,15 @@ export function parseState(value: any): AppState | undefined {
     water: value.water ?? {},
     meals: value.meals ?? {},
     evening: value.evening !== false,
+    sound: value.sound !== false,
     voice: value.voice !== false,
     slow: value.slow === true,
     shopping: cleanShopping(value),
     short: Array.isArray(value.short) ? value.short.filter((id: unknown) => typeof id === 'string') : [],
+    time: Object.fromEntries(Object.entries(value.time ?? {}).filter(([, minutes]) => isMinutes(minutes))) as AppState['time'],
+    ladder: cleanLadder(value.ladder),
+    rungs: Object.fromEntries(Object.entries(isObject(value.rungs) ? value.rungs : {}).map(([id, rungs]) => [id, cleanRungs(rungs)])),
+    challenges: cleanChallenges(value.challenges),
     game: isObject(value.game) ? cleanGame(value.game) : base.game,
   };
   // Wie de app al gebruikte voor er een reeks was, begint met wat al gedaan is.
@@ -265,6 +280,10 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
   state.food = { ...state.food, avoid: ['lactose', 'noten'], dislikes: ['champignons'], showKcal: true, liked: { 'kip-rijst': toDateKey(start) } };
   state.custom = { ...state.custom, on: true, favorites: ['kip', 'pasta', 'zoeteAardappel'] };
   state.shopping = { ...state.shopping, on: true, persons: 2 };
+  state.ladder = startLadder({ push: 3, pull: 2, legs: 3, core: 2 });
+  // De vorige weken van deze uitdaging.
+  const { challenge, weeks, week } = challengeOf(state, today);
+  state.challenges = weeks.filter((w) => w.week < week).map((w, i) => ({ week: w.week, id: challenge.id, count: (challenge.seconds ? 28 : 65) + i * 4 }));
   state.water[todayKey] = 3;
   state.meals[todayKey] = ['breakfast'];
   const started = startGame(state, today);

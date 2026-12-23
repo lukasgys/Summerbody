@@ -2,7 +2,7 @@
 export type Joint = [x: number, y: number, bend?: number];
 export type Prop =
   | { type: 'chair' | 'table' | 'wall' | 'post'; x: number }
-  | { type: 'roller'; x: number; y: number };
+  | { type: 'roller' | 'stool'; x: number; y: number };
 
 /**
  * Een houding op een vlak van 200 bij 150, met de vloer op y = 131.
@@ -123,6 +123,33 @@ export const poses = {
   walkB: stand(96, { hip: [96, 76], hands: [[82, 68], [114, 64]], feet: [[114, 126], [76, 121]], toes: [15, -35], arrow: [138, 84, 162, 84] }),
   rollCalf: { hip: [98, 116], shoulder: [70, 94], hands: [[62, 127]], feet: [[150, 108]], toes: [75], props: [{ type: 'roller', x: 132, y: 123 }] },
   rollBack: { hip: [104, 114], shoulder: [70, 104], head: [56, 98], hands: [[50, 98, 1]], feet: [[138, 127]], props: [{ type: 'roller', x: 78, y: 123 }] },
+  // De ladders van de levels
+  kneeUp: { hip: [112, 106], shoulder: [146, 93], hands: [[148, 127]], feet: [[66, 112, 1]], toes: [120] },
+  kneeDown: { hip: [116, 118], shoulder: [151, 113], hands: [[148, 127]], feet: [[68, 112, 1]], toes: [120], arrow: [184, 88, 184, 108] },
+  declineUp: { hip: [115, 90], shoulder: [150, 92], hands: [[150, 127]], feet: [[63, 80]], toes: [-75], props: [{ type: 'stool', x: 34, y: 89 }] },
+  declineDown: { hip: [115, 98], shoulder: [150, 113], hands: [[150, 127]], feet: [[64, 80]], toes: [-75], props: [{ type: 'stool', x: 34, y: 89 }], arrow: [184, 88, 184, 108] },
+  archerUp: { behind: true, hip: [100, 110], shoulder: [100, 100], hands: [[61, 127, -1], [139, 127, 1]], feet: [] },
+  archerNear: { behind: true, hip: [88, 130], shoulder: [88, 114], hands: [[61, 127, -1], [139, 127, 1]], feet: [], arrow: [88, 74, 88, 92] },
+  archerFar: { behind: true, hip: [112, 130], shoulder: [112, 114], hands: [[61, 127, -1], [139, 127, 1]], feet: [], arrow: [112, 74, 112, 92] },
+  oneArmUp: plank({ hands: [[150, 127], [122, 100]] }),
+  oneArmDown: plank({ hip: [118, 114], shoulder: [154, 111], hands: [[150, 127], [124, 110]], arrow: [186, 88, 186, 108] }),
+  rowBentDown: { grip: true, hip: [134, 113], shoulder: [100, 104], hands: [[100, 71]], feet: [[166, 127]], props: [{ type: 'table', x: 98 }] },
+  rowBentUp: { grip: true, hip: [132, 103], shoulder: [98, 88], hands: [[100, 71, -1]], feet: [[166, 127]], props: [{ type: 'table', x: 98 }], arrow: [66, 112, 66, 90] },
+  rowHighDown: { grip: true, hip: [135, 102], shoulder: [100, 105], hands: [[100, 71]], feet: [[187, 97]], toes: [75], props: [{ type: 'table', x: 98 }, { type: 'stool', x: 184, y: 104 }] },
+  rowHighUp: { grip: true, hip: [134, 95], shoulder: [98, 89], hands: [[100, 71, -1]], feet: [[187, 97]], toes: [75], props: [{ type: 'table', x: 98 }, { type: 'stool', x: 184, y: 104 }], arrow: [66, 112, 66, 90] },
+  rowOneDown: { grip: true, hip: [134, 112], shoulder: [100, 104], hands: [[100, 71], [124, 98]], feet: [[186, 124]], toes: [75], props: [{ type: 'table', x: 98 }] },
+  rowOneUp: { grip: true, hip: [131, 103], shoulder: [98, 88], hands: [[100, 71, -1], [124, 88]], feet: [[182, 124]], toes: [75], props: [{ type: 'table', x: 98 }], arrow: [66, 112, 66, 90] },
+  stoolStand: stand(92, { props: [{ type: 'stool', x: 40, y: 104 }] }),
+  stoolSit: { hip: [68, 96], shoulder: [84, 63], hands: [[117, 70]], feet: [[92, 127]], props: [{ type: 'stool', x: 40, y: 104 }], arrow: [40, 62, 40, 86] },
+  cossackStand: front({ hip: [100, 79], hands: [[78, 76, 1], [122, 76, -1]], feet: [[68, 126], [132, 126]] }),
+  cossackDown: front({ hip: [80, 103], shoulder: [84, 67], hands: [[64, 98, 1], [108, 98, -1]], feet: [[68, 127, -1], [133, 125]], toes: [215, 60], arrow: [42, 62, 42, 86] }),
+  pistolStand: stand(92, { hands: [[122, 50]], feet: [[92, 127], [110, 120]], toes: [0, 25] }),
+  pistolDown: { hip: [74, 104], shoulder: [97, 76], hands: [[131, 78]], feet: [[92, 127], [126, 112]], toes: [0, 70], arrow: [50, 72, 50, 96] },
+  pistolStoolStand: stand(92, { hands: [[122, 50]], feet: [[92, 127], [110, 120]], toes: [0, 25], props: [{ type: 'stool', x: 40, y: 104 }] }),
+  pistolStoolSit: { hip: [68, 96], shoulder: [86, 64], hands: [[119, 72]], feet: [[92, 127], [120, 108]], toes: [0, 70], props: [{ type: 'stool', x: 40, y: 104 }], arrow: [40, 62, 40, 86] },
+  plankLeg: { hip: [114.5, 111], shoulder: [150, 107], hands: [[167, 127]], feet: [[62, 119], [62, 100]], toes: [-75, -100], arrow: [44, 122, 44, 102] },
+  plankLong: { hip: [109, 113], shoulder: [144, 109], hands: [[175, 127]], feet: [[57, 119]], toes: [-75] },
+  lSit: { grip: true, hip: [98, 82], shoulder: [94, 46], hands: [[92, 80]], feet: [[150, 82]], toes: [80], props: [{ type: 'chair', x: 74 }] },
   // Tussenstappen voor de bewegende tekening
   passNear: stand(96, { hands: [[98, 73], [101, 72]], feet: [[90, 115], [96, 127]], toes: [-25, 0] }),
   passFar: stand(96, { hands: [[98, 73], [101, 72]], feet: [[96, 127], [90, 115]], toes: [0, -25] }),
