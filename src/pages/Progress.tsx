@@ -1,6 +1,12 @@
+import { PageHead } from '../components/Scene';
 import { useState } from 'react';
 import { locale, localize, midSentence, t, td } from '../i18n';
+import { ExerciseThumb } from '../components/ExerciseGuide';
+import { MuscleMap } from '../components/MuscleMap';
+import { listOf } from '../components/Muscles';
+import { LIBRARY } from '../data/variants';
 import { workouts } from '../data/workouts';
+import { isTimed, records, weekMuscles } from '../lib/log';
 import { levelOf, repsAt } from '../lib/level';
 import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessions, streak, toDateKey } from '../lib/program';
 import type { DayKey, Measurement } from '../lib/types';
@@ -24,8 +30,9 @@ export function Progress() {
   const STATUS = { done: 'gedaan', rest: 'rust', missed: 'gemist', planned: 'gepland' };
 
   return (
+    <>
+    <PageHead title={t('Voortgang')} />
     <div className="page">
-      <h1>{t('Voortgang')}</h1>
       <p className="lead">
         {completions.length === 0
           ? t('Je eerste training verschijnt hier zodra ze klaar is.')
@@ -33,6 +40,9 @@ export function Progress() {
             ? t('Je deed {n} van de {total} geplande trainingen tot nu toe, waarvan {row} op rij.', { n: kept, total: past.length, row })
             : t('Je deed {n} van de {total} geplande trainingen tot nu toe.', { n: kept, total: past.length })}
       </p>
+
+      <WeekMuscles week={now} />
+      <Records />
 
       <section aria-labelledby="kalender">
         <h2 id="kalender">{t('Je programma')}</h2>
@@ -76,6 +86,44 @@ export function Progress() {
       <Levels />
       <Measurements />
     </div>
+    </>
+  );
+}
+
+/** Oranje: al goed getraind deze week. Geel: hielp mee. */
+function WeekMuscles({ week }: { week: number }) {
+  const { state } = useStore();
+  const { main, help, later } = weekMuscles(state, week);
+  return (
+    <section aria-labelledby="spieren">
+      <h2 id="spieren">{t('Je spieren deze week')}</h2>
+      <div className="week-muscles">
+        <figure className="map-card"><MuscleMap main={main} help={help} /><figcaption><span>{t('Voorkant')}</span><span>{t('Achterkant')}</span></figcaption></figure>
+        <dl>
+          <div><dt><i className="dot main" aria-hidden="true" />{t('Getraind')}</dt><dd>{main.length ? listOf(main) : t('Nog niets deze week')}</dd></div>
+          {help.length > 0 && <div><dt><i className="dot help" aria-hidden="true" />{t('Hielp mee')}</dt><dd>{listOf(help)}</dd></div>}
+          {later.length > 0 && <div><dt><i className="dot" aria-hidden="true" />{t('Komt nog')}</dt><dd>{listOf(later)}</dd></div>}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Records() {
+  const list = records(useStore().state);
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby="records">
+      <h2 id="records">{t('Je records')}</h2>
+      <p className="muted">{t('Je beste set per oefening.')}</p>
+      <ul className="records">
+        {(all ? list : list.slice(0, 5)).map((r) => (
+          <li key={r.name}><ExerciseThumb name={r.name} /><span>{td(r.name)}<small>{fromDateKey(r.date).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}</small></span><strong>{r.best}{isTimed(LIBRARY[r.name].reps) && ' sec'}</strong></li>
+        ))}
+      </ul>
+      {list.length > 5 && <button className="btn small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('Toon minder') : t('Toon alle {n}', { n: list.length })}</button>}
+    </section>
   );
 }
 

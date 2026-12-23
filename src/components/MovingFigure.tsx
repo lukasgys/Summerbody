@@ -1,9 +1,11 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { HOWTO } from '../data/howto';
+import { poses as pictures, type Pose } from '../data/poses';
 import { moveOf } from '../data/moves';
 import { t } from '../i18n';
-import { between, Figure } from './Figure';
+import { between, frameOf } from '../lib/body';
+import { Figure } from './Figure';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (k: number) => (1 - Math.cos(Math.PI * k)) / 2;
@@ -31,7 +33,9 @@ export function MovingFigure({ name }: { name: string }) {
 
   if (!move) {
     const frames = HOWTO[name] ?? [];
-    return frames.length ? <div className="moving"><Figure pose={frames[Math.min(1, frames.length - 1)][0]} /></div> : null;
+    if (!frames.length) return null;
+    const still: Pose = pictures[frames[Math.min(1, frames.length - 1)][0]];
+    return <div className="moving"><Figure pose={still} name={name} box={frameOf([still])} /></div>;
   }
   const { poses, go, wait } = move;
   const part = time / (go + wait);
@@ -40,7 +44,7 @@ export function MovingFigure({ name }: { name: string }) {
   const pose = between(poses[index], poses[(index + 1) % poses.length], wait ? ease(k) : k);
   return (
     <div className="moving">
-      <Figure pose={pose} />
+      <Figure pose={pose} name={name} box={frameOf(poses)} />
       <button className="icon-btn" aria-label={playing ? t('Zet de beweging stil') : t('Speel de beweging af')} onClick={() => setPlaying(!playing)}>
         {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </button>

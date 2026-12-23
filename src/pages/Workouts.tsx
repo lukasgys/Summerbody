@@ -1,3 +1,5 @@
+import { ExerciseThumb } from '../components/ExerciseGuide';
+import { PageHead } from '../components/Scene';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { midSentence, t, td } from '../i18n';
 import { Link } from 'react-router';
@@ -17,8 +19,9 @@ export function Workouts() {
   const days = schedule(plan, week);
 
   return (
+    <>
+    <PageHead title={t('Workouts')} />
     <div className="page">
-      <h1>{t('Workouts')}</h1>
       <div className="stepper">
         <button className="icon-btn" aria-label={t('Vorige week')} disabled={week === 1} onClick={() => setWeek(week - 1)}><ChevronLeft aria-hidden="true" /></button>
         <div aria-live="polite">
@@ -37,6 +40,7 @@ export function Workouts() {
           return (
             <li key={d.key} className={planned ? '' : 'extra'}>
               <Link to={`/workout/${week}/${d.key}`}>
+                <ExerciseThumb name={exercises[0].name} />
                 <span className="day">{isToday ? t('Vandaag') : d.name}</span>
                 <strong>{td(workouts[kind].title)}</strong>
                 <span className="meta">{t('{n} oefeningen, {min} min', { n: exercises.length, min: estimateMinutes(exercises) })}{!planned && t(', extra')}</span>
@@ -47,5 +51,6 @@ export function Workouts() {
         })}
       </ul>
     </div>
+    </>
   );
 }

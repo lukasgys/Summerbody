@@ -1,3 +1,4 @@
+import { PageHead } from '../components/Scene';
 import { ChevronRight, Heart, RefreshCw } from 'lucide-react';
 import { locale, t, td } from '../i18n';
 import { useState } from 'react';
@@ -48,31 +49,9 @@ export function Nutrition() {
   };
 
   return (
+    <>
+    <PageHead title={t('Voeding')} />
     <div className="page">
-      <h1>{t('Voeding')}</h1>
-      <section className="target" aria-label={t('Jouw voorkeuren')}>
-        {food.showKcal ? (
-          <>
-            <p className="kcal"><strong>{target.kcal.toLocaleString(locale())}</strong> {t('kcal per dag')}</p>
-            <dl>
-              <div><dt>{t('Eiwit')}</dt><dd>{target.protein} g</dd></div>
-              <div><dt>{t('Koolhydraten')}</dt><dd>{target.carbs} g</dd></div>
-              <div><dt>{t('Vet')}</dt><dd>{target.fat} g</dd></div>
-            </dl>
-            <p className="muted">{t('Een richtlijn voor {kg} kg en je doel: {goal}.', { kg: Math.round(state.profile.weight), goal: goal.name.toLowerCase() })}</p>
-          </>
-        ) : (
-          <p><strong>{t('{n} eetmomenten per dag.', { n: food.moments })}</strong> {t('De porties passen bij jou. Heb je meer of minder honger, volg dan gerust je gevoel.')}</p>
-        )}
-        {target.note && <p className="notice">{target.note}</p>}
-        <Link className="row-link" to="/eetvoorkeuren">
-          <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(food)}</small></span><ChevronRight aria-hidden="true" />
-        </Link>
-        <Link className="row-link" to="/eigen-schema">
-          <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
-        </Link>
-      </section>
-
       <div className="tabs" role="group" aria-label={t('Weergave')}>
         <button aria-pressed={!list} onClick={() => list && closeList()}>{t('Menu per dag')}</button>
         <button aria-pressed={!!list} onClick={() => list || openList(true)}>{t('Boodschappen')}</button>
@@ -107,14 +86,17 @@ export function Nutrition() {
                     <button className="btn small swap" onClick={() => swap(s.key)} aria-label={t('Iets anders in plaats van {name}', { name: meal.name })}><RefreshCw aria-hidden="true" /> {t('Iets anders')}</button>
                   </div>
                   {food.liked[meal.id] === monday && <p className="muted" role="status">{t('Vanaf volgende week vaker in je menu.')}</p>}
-                  <p className="items">{meal.items.join(', ')}</p>
-                  {food.showKcal && <p className="macros"><strong>{meal.kcal} kcal</strong> {t('{p} g eiwit, {c} g koolhydraten, {f} g vet', { p: meal.protein, c: meal.carbs, f: meal.fat })}</p>}
-                  {meal.steps.length > 0 && (
-                    <details className="easier">
-                      <summary>{t('Zo maak je het')}</summary>
-                      <ol className="steps">{meal.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-                    </details>
-                  )}
+                  <details className="easier recipe">
+                    <summary>{t('Wat heb je nodig?')}</summary>
+                    <p className="items">{meal.items.join(', ')}</p>
+                    {food.showKcal && <p className="macros"><strong>{meal.kcal} kcal</strong> {t('{p} g eiwit, {c} g koolhydraten, {f} g vet', { p: meal.protein, c: meal.carbs, f: meal.fat })}</p>}
+                    {meal.steps.length > 0 && (
+                      <>
+                        <h4>{t('Zo maak je het')}</h4>
+                        <ol className="steps">{meal.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+                      </>
+                    )}
+                  </details>
                   {day === current && (
                     <label className="check"><input type="checkbox" checked={eaten.includes(s.key)} onChange={() => toggleMeal(s.key)} /> {t('Gegeten')}</label>
                   )}
@@ -122,16 +104,46 @@ export function Nutrition() {
               );
             })}
           </ul>
+        </>
+      ) : (
+        <Shopping week={week} kcal={target.kcal} persons={isCustom ? custom.persons : 1} />
+      )}
+
+      <h2>{t('Jouw voorkeuren')}</h2>
+      <section className="target" aria-label={t('Jouw voorkeuren')}>
+        {food.showKcal ? (
+          <>
+            <p className="kcal"><strong>{target.kcal.toLocaleString(locale())}</strong> {t('kcal per dag')}</p>
+            <dl>
+              <div><dt>{t('Eiwit')}</dt><dd>{target.protein} g</dd></div>
+              <div><dt>{t('Koolhydraten')}</dt><dd>{target.carbs} g</dd></div>
+              <div><dt>{t('Vet')}</dt><dd>{target.fat} g</dd></div>
+            </dl>
+            <p className="muted">{t('Een richtlijn voor {kg} kg en je doel: {goal}.', { kg: Math.round(state.profile.weight), goal: goal.name.toLowerCase() })}</p>
+          </>
+        ) : (
+          <p><strong>{t('{n} eetmomenten per dag.', { n: food.moments })}</strong> {t('De porties passen bij jou. Heb je meer of minder honger, volg dan gerust je gevoel.')}</p>
+        )}
+        {target.note && <p className="notice">{target.note}</p>}
+        <Link className="row-link" to="/eetvoorkeuren">
+          <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(food)}</small></span><ChevronRight aria-hidden="true" />
+        </Link>
+        <Link className="row-link" to="/eigen-schema">
+          <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
+        </Link>
+      </section>
+
+      {!list && (
+        <>
           <h2>{t('Goed om te weten')}</h2>
           <ul className="tips">
             {food.avoid.length > 0 && <li>{t('Lees bij een allergie altijd het etiket. De app kent niet elk merk en geen sporen.')}</li>}
             {TIPS.filter((tip) => !TIP_FOODS[tip]?.some((id) => isBlocked(id, food))).map((tip) => <li key={tip}>{td(tip)}</li>)}
           </ul>
         </>
-      ) : (
-        <Shopping week={week} kcal={target.kcal} persons={isCustom ? custom.persons : 1} />
       )}
     </div>
+    </>
   );
 }
 

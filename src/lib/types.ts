@@ -10,6 +10,8 @@ export interface Exercise {
   /** Rust tussen sets, in seconden. */
   rest: number;
   tip: string;
+  /** De oefening uit het schema, als iemand haar gewisseld heeft. */
+  original?: string;
 }
 
 /** Welke training het is. Elke training heet naar de dag waarop ze in het volledige schema staat. */
@@ -86,6 +88,16 @@ export interface Completion {
   feel?: Feel;
 }
 
+/** Wat iemand echt deed in een training. */
+export interface LogEntry {
+  /** Dag van de laatste set, als JJJJ-MM-DD. */
+  date: string;
+  /** Hoelang de training duurde, in seconden. */
+  time: number;
+  /** Herhalingen per set, of seconden bij oefeningen op tijd. Nul betekent: niet ingevuld. */
+  sets: Record<string, number[]>;
+}
+
 export interface Measurement {
   date: string;
   weight?: number;
@@ -114,6 +126,10 @@ export interface AppState {
   levels: Partial<Record<Kind, number>>;
   /** Afgevinkte sets per workout: "week-dag-training" -> aantal sets per oefening. */
   sets: Record<string, number[]>;
+  /** Wat iemand deed, per workout. Dit blijft bewaard als een nieuw programma begint. */
+  log: Record<string, LogEntry>;
+  /** Gewisselde oefeningen per workout: van naam naar nieuwe naam. */
+  swaps: Record<string, Record<string, string>>;
   measurements: Measurement[];
   /** Glazen water per dag (JJJJ-MM-DD). */
   water: Record<string, number>;

@@ -1,7 +1,9 @@
 import type { Exercise } from '../lib/types';
+import { SWAPS } from './muscles';
+import { workouts } from './workouts';
 
 /** Zachtere versie zonder sprongen, met dezelfde sets en rust. */
-const LOW_IMPACT: Record<string, Pick<Exercise, 'name' | 'tip'> & { reps?: string }> = {
+export const LOW_IMPACT: Record<string, Pick<Exercise, 'name' | 'tip'> & { reps?: string }> = {
   'Jump Squats': { name: 'Squats met pauze', tip: 'Wacht onderin 2 tellen en kom rustig omhoog' },
   'Jumping Jacks': { name: 'Step Jacks', tip: 'Stap opzij in plaats van te springen, armen boven je hoofd' },
   'High Knees': { name: 'Marcheren op de plaats', tip: 'Til je knieën tot heuphoogte, één voet blijft op de grond' },
@@ -13,6 +15,24 @@ const LOW_IMPACT: Record<string, Pick<Exercise, 'name' | 'tip'> & { reps?: strin
 
 export const applyImpact = (exercises: Exercise[], lowImpact: boolean): Exercise[] =>
   lowImpact ? exercises.map((e) => ({ ...e, ...LOW_IMPACT[e.name] })) : exercises;
+
+/** Elke oefening die de app kent, ook de versies zonder springen. */
+export const LIBRARY: Record<string, Exercise> = {};
+for (const { exercises } of Object.values(workouts)) for (const e of [...exercises, ...applyImpact(exercises, true)]) LIBRARY[e.name] ??= e;
+
+/** Zet een andere oefening op dezelfde plek, met evenveel sets en rust. */
+export function swapIn(exercise: Exercise, name: string | undefined): Exercise {
+  const other = name ? LIBRARY[name] : undefined;
+  return other ? { ...exercise, name: other.name, reps: other.reps, tip: other.tip, original: exercise.name } : exercise;
+}
+
+/** Waarvoor je een oefening kunt wisselen: dezelfde spieren, en nog niet in deze training. */
+export function swapsFor(exercise: Exercise, training: Exercise[], lowImpact: boolean): string[] {
+  const used = training.map((e) => e.name);
+  const { original } = exercise;
+  const list = [...(original ? [original] : []), ...(SWAPS[original ?? exercise.name] ?? [])];
+  return list.filter((name) => !used.includes(name) && !(lowImpact && LOW_IMPACT[name]));
+}
 
 /** Wat je kunt doen als een oefening nog te zwaar is. */
 export const EASIER: Record<string, string> = {

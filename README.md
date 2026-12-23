@@ -18,6 +18,10 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 - Een schema dat past bij de dagen die jij kiest: met drie dagen train je borst, benen en rug
 - Trainen op jouw niveau: na elke training zeg je hoe zwaar ze was, en de volgende keer past het aantal herhalingen zich aan
 - Een trainingsstand met één oefening groot in beeld, een teller voor oefeningen op tijd en een scherm dat aan blijft
+- Je vult in hoeveel herhalingen je echt deed, ziet wat je de vorige keer haalde en krijgt een melding bij een nieuw record
+- In elke tekening kleuren de spieren die het hardst werken oranje en de spieren die meehelpen geel
+- Een oefening wisselen voor een andere met dezelfde spieren
+- Een overzicht van de spieren die je deze week al trainde
 - Een training naar een andere dag verplaatsen zonder je reeks te verliezen
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
 - Tik op een oefening en je ziet met tekeningen en beweging hoe je ze uitvoert
@@ -63,7 +67,7 @@ De voedingswaarden zijn afgeronde richtwaarden. De app kent geen merken en geen 
 
 De teksten staan in `src/i18n`: de schermen in `ui.ts`, de trainingen in `training.ts`, het eten in `food.ts` en de privacytekst en voorwaarden in `legal.ts`. Het Nederlands is de sleutel, dus een ontbrekende vertaling valt meteen op in de tests.
 
-De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan en `src/components/Figure.tsx` tekent er een SVG van. Zo passen ze bij de lichte en donkere weergave en werken ze zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
+De tekeningen zijn geen losse afbeeldingen. `src/data/poses.ts` beschrijft per houding waar de gewrichten staan `src/lib/body.ts` legt er een lichaam met spieren omheen en `src/components/Figure.tsx` maakt er een SVG van. Welke spieren kleuren, staat per oefening in `src/data/muscles.ts`. Zo werken de tekeningen zonder internet. Welke houdingen en uitleg bij een oefening horen, staat in `src/data/howto.ts`.
 
 Omdat elke houding uit gewrichten bestaat, kan de app ook de standen ertussen berekenen. Zo beweegt een tekening zonder dat er een video nodig is (`src/data/moves.ts`). Wie op zijn toestel minder beweging instelt, start ze zelf.
 

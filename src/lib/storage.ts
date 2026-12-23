@@ -1,10 +1,12 @@
 import { addDays, dateOf, DAYS, exercisesFor, mondayOf, sessions, sortDays, toDateKey, workoutId } from './program';
 import { recipes } from '../data/recipes';
-import { levelOf } from './level';
+import { LIBRARY } from '../data/variants';
+import { trainingOf, levelOf } from './level';
+import { isCounted, targetOf } from './log';
 import { deviceLang, isLang } from '../i18n';
 import { ALLERGENS, foods, type FoodId } from '../data/foods';
 import { defaultCustom, defaultFood, DIETS } from './meals';
-import type { AppState, Completion, DayKey, FoodPrefs, Measurement } from './types';
+import type { AppState, Completion, DayKey, FoodPrefs, LogEntry, Measurement } from './types';
 
 const KEY = 'summerbody';
 
@@ -24,6 +26,8 @@ export function defaultState(today = new Date()): AppState {
     reminder: null,
     completions: [],
     sets: {},
+    log: {},
+    swaps: {},
     measurements: [],
     water: {},
     meals: {},
@@ -111,6 +115,22 @@ function cleanTraining(value: any) {
   };
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const count = (n: unknown) => (typeof n === 'number' && n > 0 && n < 10_000 ? Math.round(n) : 0);
+
+/** Het logboek en de gewisselde oefeningen, zonder wat de app niet kent. */
+function cleanLog(value: any): Pick<AppState, 'log' | 'swaps'> {
+  const known = (name: string) => Object.hasOwn(LIBRARY, name);
+  const log = Object.entries(isObject(value.log) ? value.log : {}).flatMap(([id, entry]): [string, LogEntry][] => {
+    if (!isObject(entry) || !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.date)) || !isObject(entry.sets)) return [];
+    const sets = Object.entries(entry.sets).filter(([name, row]) => known(name) && Array.isArray(row)).map(([name, row]) => [name, (row as unknown[]).slice(0, 20).map(count)]);
+    return [[id, { date: String(entry.date), time: count(entry.time), sets: Object.fromEntries(sets) }]];
+  });
+  const swaps = Object.entries(isObject(value.swaps) ? value.swaps : {}).filter(([, list]) => isObject(list))
+    .map(([id, list]) => [id, Object.fromEntries(Object.entries(list as object).filter(([from, to]) => known(from) && typeof to === 'string' && known(to)))]);
+  return { log: Object.fromEntries(log), swaps: Object.fromEntries(swaps) };
+}
+
 /** Controleert een geïmporteerd of opgeslagen bestand voordat de app ermee werkt. */
 export function parseState(value: any): AppState | undefined {
   if (!value || value.version !== 2) return undefined;
@@ -138,6 +158,7 @@ export function parseState(value: any): AppState | undefined {
     food: value.food ? cleanFood({ ...base.food, ...value.food }) : { ...base.food, moments: 5, showKcal: true },
     custom: { ...base.custom, ...value.custom, favorites: knownFoods(value.custom?.favorites) },
     ...cleanTraining(value),
+    ...cleanLog(value),
     water: value.water ?? {},
     meals: value.meals ?? {},
   };
@@ -175,6 +196,13 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
     .filter((s) => toDateKey(s.date) < todayKey)
     .forEach((s, i) => {
       if (i === 3 || i === 8) return;
+      const { id, exercises } = trainingOf(state, s.week, s.day);
+      // De eerste set gaat wat beter, bij de laatste zijn de armen moe.
+      const reached = (reps: string, n: number, all: number) => (/sec/.test(reps) ? targetOf(reps) : targetOf(reps) + (n === 0 ? 2 : n === all - 1 ? -2 : 0));
+      state.log[id] = {
+        date: toDateKey(s.date), time: (29 + ((i * 3) % 8)) * 60,
+        sets: Object.fromEntries(exercises.filter((e) => isCounted(e.reps)).map((e) => [e.name, Array.from({ length: e.sets }, (_, n) => reached(e.reps, n, e.sets))])),
+      };
       state.completions.push({ week: s.week, day: s.day, date: toDateKey(s.date), kind: s.kind, level: levelOf(state, s.kind), feel: s.week % 2 ? 'easy' : 'good' });
       state.sets[workoutId(s.week, s.day, s.kind)] = exercisesFor(s.kind, s.week, 12).map((e) => e.sets);
     });

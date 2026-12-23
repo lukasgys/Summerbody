@@ -1,4 +1,4 @@
-import { applyImpact } from '../data/variants';
+import { applyImpact, swapIn } from '../data/variants';
 import { exercisesFor, schedule, workoutId } from './program';
 import type { AppState, Completion, DayKey, Exercise, Feel, Kind } from './types';
 
@@ -52,8 +52,11 @@ export function trainingOf(state: AppState, week: number, day: DayKey, asked?: K
   const completion = state.completions.find((c) => c.week === week && c.day === day);
   const kind = completion?.kind ?? asked ?? schedule(state.plan, week)[day].kind;
   const level = completion ? (completion.level ?? 0) : levelOf(state, kind);
-  const exercises = applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact).map((e) => ({ ...e, reps: repsAt(e, kind, level) }));
-  return { id: workoutId(week, day, kind), kind, level, exercises, completion };
+  const id = workoutId(week, day, kind);
+  const exercises = applyImpact(exercisesFor(kind, week, state.plan.totalWeeks), state.lowImpact)
+    .map((e) => swapIn(e, state.swaps[id]?.[e.name]))
+    .map((e) => ({ ...e, reps: repsAt(e, kind, level) }));
+  return { id, kind, level, exercises, completion };
 }
 
 /** Hoelang een oefening op tijd duurt, of niets als je herhalingen telt. */

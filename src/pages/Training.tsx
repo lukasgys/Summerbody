@@ -1,14 +1,21 @@
-import { ChevronLeft, ChevronRight, Info, Pause, Play, Plus, X } from 'lucide-react';
+import { ArrowLeftRight, Info, Minus, Pause, Play, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { ExerciseGuide } from '../components/ExerciseGuide';
-import { FeelChoice } from '../components/FeelChoice';
 import { MovingFigure } from '../components/MovingFigure';
+import { MuscleMap } from '../components/MuscleMap';
+import { Muscles } from '../components/Muscles';
 import { signal, unlockAudio } from '../components/RestTimer';
+import { Sun } from '../components/Scene';
+import { SwapDialog } from '../components/SwapDialog';
+import { TrainingEnd } from '../components/TrainingEnd';
+import { workOf } from '../data/muscles';
+import { swapsFor } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { t, td } from '../i18n';
-import { useLayer, useReturn } from '../lib/back';
+import { useLayer, useLeave } from '../lib/back';
 import { secondsOf, trainingOf } from '../lib/level';
+import { isCounted, isTimed, MAX_GAP, previous, stepOf, targetOf } from '../lib/log';
 import type { DayKey, Exercise } from '../lib/types';
 import { useAwake } from '../lib/useAwake';
 import { clock, useCountdown } from '../lib/useCountdown';
@@ -19,18 +26,21 @@ const PREPARE = 5;
 /** Eén oefening tegelijk, groot in beeld, zodat je de telefoon op de grond kunt leggen. */
 export function TrainingPage() {
   const params = useParams<{ week: string; day: string; kind?: string }>();
-  const { state, setSets } = useStore();
+  const { state, setSets, swapExercise } = useStore();
   const [chosen, setChosen] = useState<number>();
   const [rest, setRest] = useState<{ id: number; seconds: number }>();
   const [guide, openGuide, closeGuide] = useLayer<boolean>('guide');
-  const goBack = useReturn();
+  const [swap, openSwap, closeSwap] = useLayer<boolean>('swap');
+  const [since, setSince] = useState(() => Date.now());
+  const leave = useLeave();
   const heading = useRef<HTMLHeadingElement>(null);
+  const touch = useRef<{ x: number; y: number }>();
   useAwake();
 
   const week = Number(params.week);
   const valid = Number.isInteger(week) && week >= 1 && week <= state.plan.totalWeeks && Object.hasOwn(workouts, params.day!) && (!params.kind || Object.hasOwn(workouts, params.kind));
-  const day = params.day as DayKey;
-  const training = valid && state.setupDone ? trainingOf(state, week, day, params.kind as DayKey | undefined) : undefined;
+  const day = params.day as DayKey, asked = params.kind as DayKey | undefined;
+  const training = valid && state.setupDone ? trainingOf(state, week, day, asked) : undefined;
   const sets = (training && state.sets[training.id]) ?? [];
   const exercises = training?.exercises ?? [];
   const isReady = (e: Exercise, i: number) => (sets[i] ?? 0) >= e.sets;
@@ -45,16 +55,21 @@ export function TrainingPage() {
   }, [index, finished, rest === undefined]);
 
   if (!training) return <Navigate to={state.setupDone ? '/workouts' : '/setup'} replace />;
+  if (finished) return <TrainingEnd week={week} training={training} heading={heading} />;
 
-  const back = `/workout/${week}/${day}${params.kind ? `/${params.kind}` : ''}`;
+  const back = `/workout/${week}/${day}${asked ? `/${asked}` : ''}`;
   const total = exercises.reduce((n, e) => n + e.sets, 0);
   const done = exercises.reduce((n, e, i) => n + Math.min(e.sets, sets[i] ?? 0), 0);
   const count = Math.min(exercise.sets, sets[index] ?? 0);
   const seconds = secondsOf(exercise.reps);
+  const { main, help } = workOf(exercise.name);
+  const options = training.kind === 'sunday' ? [] : swapsFor(exercise, exercises, state.lowImpact);
+  const logged = (state.log[training.id]?.sets[exercise.name] ?? []).filter(Boolean);
 
-  const finishSet = () => {
+  const finishSet = (amount: number) => {
     unlockAudio();
-    setSets(week, day, index, count + 1, params.kind as DayKey | undefined);
+    setSets(week, day, index, count + 1, asked, amount, (Date.now() - since) / 1000);
+    setSince(Date.now());
     const more = count + 1 < exercise.sets;
     // Zoek na de laatste set verder vanaf hier, en begin dan weer vooraan.
     const order = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length);
@@ -63,82 +78,137 @@ export function TrainingPage() {
     setChosen(next);
     if (exercise.rest > 0) setRest({ id: Date.now(), seconds: exercise.rest });
   };
-  const go = (step: number) => {
+  const show = (i: number) => {
     setRest(undefined);
-    setChosen((index + step + exercises.length) % exercises.length);
+    setChosen((i + exercises.length) % exercises.length);
+  };
+  const swipe = (e: React.TouchEvent) => {
+    const from = touch.current, to = e.changedTouches[0];
+    touch.current = undefined;
+    if (!from || guide || swap) return;
+    const dx = to.clientX - from.x, dy = to.clientY - from.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) show(index + (dx < 0 ? 1 : -1));
   };
 
   return (
-    <main className="training">
+    <main
+      className="training" data-theme="dark"
+      onTouchStart={(e) => { touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : undefined; }}
+      onTouchEnd={swipe}
+    >
       <header>
-        <Link className="icon-btn" to={back} onClick={(e) => { e.preventDefault(); goBack(back); }} aria-label={t('Stop en ga terug naar het overzicht')}><X aria-hidden="true" /></Link>
-        <div>
-          <p>{td(workouts[training.kind].title)}</p>
-          <div className="bar" role="progressbar" aria-label={t('Voortgang van de workout')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${(done / total) * 100}%` }} /></div>
-        </div>
+        <button className="bare" onClick={() => leave(back)} aria-label={t('Stop en ga terug')}><X aria-hidden="true" /></button>
+        <nav className="segments" aria-label={t('Oefeningen')}>
+          {exercises.map((e, i) => (
+            <button
+              key={e.name} style={{ flex: e.sets }} aria-current={i === index ? 'step' : undefined}
+              aria-label={t('Oefening {n} van {total}: {name}, {done} van {sets} sets', { n: i + 1, total: exercises.length, name: td(e.name), done: Math.min(e.sets, sets[i] ?? 0), sets: e.sets })}
+              onClick={() => show(i)}
+            >
+              <span><i style={{ width: `${(Math.min(e.sets, sets[i] ?? 0) / e.sets) * 100}%` }} /></span>
+            </button>
+          ))}
+        </nav>
+        <Elapsed key={since} before={state.log[training.id]?.time ?? 0} since={since} />
       </header>
 
-      {finished ? (
-        <section className="training-end">
-          <h1 ref={heading} tabIndex={-1}>{t('Workout klaar')}</h1>
-          <p>{t('Hij staat in je voortgang. Drink een glas water en rek nog even uit.')}</p>
-          {training.completion && <FeelChoice completion={training.completion} />}
-          <Link className="btn primary wide" to="/" onClick={(e) => { e.preventDefault(); goBack('/'); }}>{t('Terug naar vandaag')}</Link>
-        </section>
-      ) : rest ? (
-        <Rest key={rest.id} seconds={rest.seconds} heading={heading} onDone={() => setRest(undefined)}>
-          <p>{t('Daarna: {next}', { next: td(exercise.name) })}</p>
-          <p className="muted">{t('Set {n} van {total}, {reps}', { n: count + 1, total: exercise.sets, reps: td(exercise.reps) })}</p>
-          <MovingFigure key={exercise.name} name={exercise.name} />
+      <section className="stage">
+        <svg className="stage-sky" viewBox="0 0 390 362" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Sun x={116} y={362 - (done / total) * 100} r={72} /></svg>
+        <div className="stage-text">
+          <div>
+            <h1 ref={heading} tabIndex={-1}>{rest ? t('Rust') : td(exercise.name)}</h1>
+            {rest ? <p>{t('Daarna: {next}', { next: td(exercise.name) })}</p> : <Muscles name={exercise.name} />}
+          </div>
+          {main.length > 0 && <MuscleMap main={main} help={help} />}
+        </div>
+        <MovingFigure key={exercise.name} name={exercise.name} />
+      </section>
+
+      {rest ? (
+        <Rest key={rest.id} seconds={rest.seconds} onDone={() => setRest(undefined)}>
+          {t('Set {n} van {total}, {reps}', { n: count + 1, total: exercise.sets, reps: td(exercise.reps) })}
         </Rest>
       ) : (
-        <section>
-          <MovingFigure key={exercise.name} name={exercise.name} />
-          <div className="training-name">
-            <h1 ref={heading} tabIndex={-1}>{td(exercise.name)}</h1>
-            <button className="icon-btn" aria-label={t('Uitleg bij {name}', { name: td(exercise.name) })} onClick={() => openGuide(true)}><Info aria-hidden="true" /></button>
+        <section className="work">
+          <div className="work-line">
+            <strong>{count < exercise.sets ? t('Set {n} van {total}', { n: count + 1, total: exercise.sets }) : t('Klaar')}</strong>
+            <Previous amount={count < exercise.sets ? previous(state, training.id, exercise.name, count) : undefined} timed={isTimed(exercise.reps)} />
           </div>
-          <p className="muted">{count < exercise.sets ? t('Set {n} van {total}', { n: count + 1, total: exercise.sets }) : t('Klaar')}</p>
-          <p className="training-reps">{td(exercise.reps)}</p>
-          <p className="muted">{td(exercise.tip)}.</p>
-          {count >= exercise.sets ? null : seconds ? (
-            <Hold key={`${index}-${count}`} seconds={seconds} prepare={/sec/.test(exercise.reps) ? PREPARE : 0} turn={/per richting/.test(exercise.reps)} onDone={finishSet} />
+          {count >= exercise.sets ? (
+            <p className="work-done">{logged.length ? logged.join(', ') : t('Alle sets zijn gedaan.')}</p>
+          ) : seconds ? (
+            <Hold
+              key={`${exercise.name}-${count}`} seconds={seconds} prepare={isTimed(exercise.reps) ? PREPARE : 0} turn={/per richting/.test(exercise.reps)}
+              goal={td(exercise.reps)} onDone={(held) => finishSet(isCounted(exercise.reps) ? (held ?? targetOf(exercise.reps)) : 0)}
+            />
           ) : (
-            <button className="btn primary wide big" onClick={finishSet}>{t('Set {n} klaar', { n: count + 1 })}</button>
+            <Count key={`${exercise.name}-${count}`} reps={exercise.reps} set={count + 1} onDone={finishSet} />
           )}
         </section>
       )}
 
-      {!finished && (
-        <nav aria-label={t('Oefeningen')}>
-          <button className="icon-btn" aria-label={t('Vorige oefening')} onClick={() => go(-1)}><ChevronLeft aria-hidden="true" /></button>
-          <span>{t('Oefening {n} van {total}', { n: index + 1, total: exercises.length })}</span>
-          <button className="icon-btn" aria-label={t('Volgende oefening')} onClick={() => go(1)}><ChevronRight aria-hidden="true" /></button>
-        </nav>
+      {!rest && (
+        <footer>
+          {options.length > 0 && count < exercise.sets && <button className="bare" onClick={() => openSwap(true)}><ArrowLeftRight aria-hidden="true" /> {t('Andere oefening')}</button>}
+          <button className="bare" onClick={() => openGuide(true)}><Info aria-hidden="true" /> {t('Uitleg')}<span className="sr-only">: {td(exercise.name)}</span></button>
+        </footer>
       )}
       {guide && <ExerciseGuide exercise={exercise} onClose={closeGuide} />}
+      {swap && <SwapDialog name={exercise.name} options={options} onPick={(name) => { setChosen(index); swapExercise(week, day, index, name, asked); }} onClose={closeSwap} />}
     </main>
   );
 }
 
-function Rest({ seconds, heading, onDone, children }: { seconds: number; heading: React.RefObject<HTMLHeadingElement>; onDone: () => void; children: React.ReactNode }) {
+/** Hoelang je bezig bent. Een lange pauze telt niet mee. */
+function Elapsed({ before, since }: { before: number; since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="elapsed"><span className="sr-only">{t('Tijd')}: </span>{clock(Math.round(before + Math.min(MAX_GAP, Math.max(0, (now - since) / 1000))))}</span>;
+}
+
+function Previous({ amount, timed }: { amount?: number; timed: boolean }) {
+  if (!amount) return null;
+  return <span>{timed ? t('Vorige keer {n} sec', { n: amount }) : t('Vorige keer {n}', { n: amount })}</span>;
+}
+
+/** Vul in hoeveel je er echt deed. */
+function Count({ reps, set, onDone }: { reps: string; set: number; onDone: (amount: number) => void }) {
+  const [amount, setAmount] = useState(() => targetOf(reps));
+  const step = stepOf(reps);
+  return (
+    <>
+      <div className="count">
+        <button className="round" aria-label={t('Eén minder')} disabled={amount <= step} onClick={() => setAmount(amount - step)}><Minus aria-hidden="true" /></button>
+        <output className="number" aria-live="polite">{amount}</output>
+        <button className="round" aria-label={t('Eén meer')} disabled={amount >= 500} onClick={() => setAmount(amount + step)}><Plus aria-hidden="true" /></button>
+      </div>
+      <p className="goal">{t('Doel: {reps}', { reps: td(reps) })}</p>
+      <button className="btn primary wide big" onClick={() => onDone(amount)}>{t('Set {n} klaar', { n: set })}</button>
+    </>
+  );
+}
+
+function Rest({ seconds, onDone, children }: { seconds: number; onDone: () => void; children: React.ReactNode }) {
   const { left, total, extend } = useCountdown(seconds, true, () => { signal(); onDone(); });
   return (
-    <section className="training-rest">
-      <h1 ref={heading} tabIndex={-1}>{t('Rust')}</h1>
-      <p className="countdown" role="timer" aria-label={t('Rusttijd')}>{clock(left)}</p>
+    <section className="work">
+      <div className="work-line"><strong>{children}</strong></div>
+      <p className="number countdown" role="timer" aria-label={t('Rusttijd')}>{clock(left)}</p>
       <div className="bar" aria-hidden="true"><span style={{ width: `${(left / total) * 100}%` }} /></div>
       <div className="btn-row">
-        <button className="btn" onClick={() => extend(15)}><Plus aria-hidden="true" /> {t('15 seconden')}</button>
-        <button className="btn primary" onClick={onDone}>{t('Rust overslaan')}</button>
+        <button className="btn big" onClick={() => extend(15)}><Plus aria-hidden="true" /> {t('15 seconden')}</button>
+        <button className="btn primary big" onClick={onDone}>{t('Rust overslaan')}</button>
       </div>
-      {children}
     </section>
   );
 }
 
-function Hold({ seconds, prepare, turn, onDone }: { seconds: number; prepare: number; turn: boolean; onDone: () => void }) {
-  const { left, running, start, pause } = useCountdown(seconds + prepare, false, () => { signal(); onDone(); });
+/** Een oefening op tijd. Geeft terug hoeveel seconden je het volhield, of niets als de klok niet liep. */
+function Hold({ seconds, prepare, turn, goal, onDone }: { seconds: number; prepare: number; turn: boolean; goal: string; onDone: (held?: number) => void }) {
+  const { left, running, start, pause } = useCountdown(seconds + prepare, false, () => { signal(); onDone(seconds); });
   const touched = running || left < seconds + prepare;
   const preparing = touched && left > seconds;
   const half = turn && left <= seconds / 2;
@@ -150,15 +220,15 @@ function Hold({ seconds, prepare, turn, onDone }: { seconds: number; prepare: nu
   useEffect(() => { if (half) signal(); }, [half]);
 
   return (
-    <div className="hold">
-      <p className="countdown" role="timer" aria-label={t('Tijd voor deze set')}>{clock(shown)}</p>
-      <p aria-live="polite">{preparing ? t('Maak je klaar') : half ? t('Wissel van richting') : begun && running ? t('Hou vol') : ''}</p>
+    <>
+      <p className="number countdown" role="timer" aria-label={t('Tijd voor deze set')}>{clock(shown)}</p>
+      <p className="goal" aria-live="polite">{preparing ? t('Maak je klaar') : half ? t('Wissel van richting') : begun && running ? t('Hou vol') : t('Doel: {reps}', { reps: goal })}</p>
       <div className="btn-row">
-        <button className="btn" onClick={onDone}>{t('Set klaar')}</button>
-        <button className="btn primary" onClick={() => { unlockAudio(); if (running) pause(); else start(); }}>
+        <button className="btn big" onClick={() => onDone(begun ? seconds - left : undefined)}>{t('Set klaar')}</button>
+        <button className="btn primary big" onClick={() => { unlockAudio(); if (running) pause(); else start(); }}>
           {running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />} {running ? t('Pauze') : touched ? t('Ga verder') : t('Start de tijd')}
         </button>
       </div>
-    </div>
+    </>
   );
 }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HOWTO } from '../data/howto';
 import { moveOf } from '../data/moves';
 import { workouts } from '../data/workouts';
-import { between } from '../components/Figure';
+import { between } from './body';
 import { setLang, td } from '../i18n';
 import { levelOf, MAX_LEVEL, MIN_LEVEL, scaleReps, secondsOf, trainingOf } from './level';
 import { defaultCustom, defaultFood, options, slotsFor, weekMenu } from './meals';

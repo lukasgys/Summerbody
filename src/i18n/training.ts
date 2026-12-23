@@ -9,6 +9,21 @@ export const training: Record<string, [en: string, fr: string]> = {
   Bovenlichaam: ['Upper body', 'Haut du corps'],
   'Actief herstel': ['Active recovery', 'Récupération active'],
 
+  // Spieren
+  borst: ['chest', 'pectoraux'],
+  schouders: ['shoulders', 'épaules'],
+  triceps: ['triceps', 'triceps'],
+  biceps: ['biceps', 'biceps'],
+  buik: ['abs', 'abdominaux'],
+  'schuine buikspieren': ['obliques', 'obliques'],
+  rug: ['back', 'dorsaux'],
+  bovenrug: ['upper back', 'trapèzes'],
+  onderrug: ['lower back', 'lombaires'],
+  billen: ['glutes', 'fessiers'],
+  bovenbenen: ['thighs', 'quadriceps'],
+  hamstrings: ['hamstrings', 'ischio-jambiers'],
+  kuiten: ['calves', 'mollets'],
+
   // Namen
   'Push-Ups': ['Push-Ups', 'Pompes'],
   'Pike Push-Ups': ['Pike Push-Ups', 'Pompes en V inversé'],

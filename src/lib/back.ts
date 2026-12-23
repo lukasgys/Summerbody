@@ -37,6 +37,12 @@ export function useReturn() {
   };
 }
 
+/** Een stap terug, waar je ook vandaan kwam. Alleen als er geen vorige pagina is, gaat het naar `path`. */
+export function useLeave() {
+  const navigate = useNavigate();
+  return (path: string) => (index() > 0 ? navigate(-1) : navigate(path, { replace: true }));
+}
+
 /** Een venster of stap binnen een pagina die de terugtoets weer sluit. */
 export function useLayer<T>(key: string): [T | undefined, (value: T) => void, () => void] {
   const { pathname, state } = useLocation();
@@ -72,11 +78,15 @@ export function useDialog(onClose: () => void) {
   useEffect(() => {
     const element = ref.current!;
     leaving.current = false;
+    const root = document.documentElement;
+    // alleen plaats vrijhouden als er echt een schuifbalk stond, anders verspringt de pagina
+    const gutter = window.innerWidth > root.clientWidth;
     element.showModal();
-    document.documentElement.classList.add('locked');
+    root.classList.add('locked');
+    root.classList.toggle('gutter', gutter);
     return () => {
       leaving.current = true;
-      document.documentElement.classList.remove('locked');
+      root.classList.remove('locked', 'gutter');
       element.close();
     };
   }, []);

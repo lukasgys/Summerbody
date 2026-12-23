@@ -1,3 +1,4 @@
+import { PageHead } from '../components/Scene';
 import { ChevronRight } from 'lucide-react';
 import { midSentence, t } from '../i18n';
 import { useState } from 'react';
@@ -61,8 +62,9 @@ export function Settings() {
   };
 
   return (
+    <>
+    <PageHead title={t('Instellingen')} />
     <div className="page narrow">
-      <h1>{t('Instellingen')}</h1>
       <Choice<Theme>
         legend={t('Weergave')} columns value={state.theme}
         options={[{ key: 'light', name: t('Licht') }, { key: 'dark', name: t('Donker') }]}
@@ -107,6 +109,7 @@ export function Settings() {
 
       {confirm && <WipeDialog onClose={closeConfirm} onWipe={reset} />}
     </div>
+    </>
   );
 }
 

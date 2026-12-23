@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Play } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Check, Play } from 'lucide-react';
 import { t, td } from '../i18n';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -6,10 +6,13 @@ import { ExerciseGuide, ExerciseThumb } from '../components/ExerciseGuide';
 import { FeelChoice } from '../components/FeelChoice';
 import { MoveWorkout } from '../components/MoveWorkout';
 import { RestTimer, unlockAudio } from '../components/RestTimer';
-import { EASIER } from '../data/variants';
+import { Muscles } from '../components/Muscles';
+import { SwapDialog } from '../components/SwapDialog';
+import { EASIER, swapsFor } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { useLayer, useReturn } from '../lib/back';
 import { trainingOf } from '../lib/level';
+import { isCounted, targetOf } from '../lib/log';
 import { currentWeek, dayName, estimateMinutes } from '../lib/program';
 import type { DayKey } from '../lib/types';
 import { useStore } from '../store';
@@ -18,9 +21,10 @@ import { NotFound } from './Info';
 export function WorkoutPage() {
   const params = useParams<{ week?: string; day: string; kind?: string }>();
   const navigate = useNavigate();
-  const { state, today, setSets, toggleWorkout } = useStore();
+  const { state, today, setSets, swapExercise, toggleWorkout } = useStore();
   const [timer, setTimer] = useState<{ id: number; seconds: number; next: string } | null>(null);
   const [guide, setGuide, closeGuide] = useLayer<string>('guide');
+  const [swap, setSwap, closeSwap] = useLayer<string>('swap');
   const goBack = useReturn();
   const closeTimer = useCallback(() => setTimer(null), []);
 
@@ -36,13 +40,16 @@ export function WorkoutPage() {
   const doneSets = exercises.reduce((n, e, i) => n + Math.min(e.sets, sets[i] ?? 0), 0);
   const done = completion !== undefined;
   const shown = exercises.find((e) => e.name === guide);
+  const swapping = exercises.findIndex((e) => e.name === swap);
+  const optionsFor = (index: number) => (kind === 'sunday' ? [] : swapsFor(exercises[index], exercises, state.lowImpact));
+  const log = state.log[id]?.sets ?? {};
   const active = exercises.findIndex((e, i) => (sets[i] ?? 0) < e.sets);
 
   const finishSet = (index: number) => {
     unlockAudio();
     const exercise = exercises[index];
     const count = (sets[index] ?? 0) + 1;
-    setSets(week, day, index, count, asked);
+    setSets(week, day, index, count, asked, isCounted(exercise.reps) ? targetOf(exercise.reps) : 0);
     const other = exercises.find((e, i) => i !== index && (sets[i] ?? 0) < e.sets);
     const next = count < exercise.sets ? t('{name}, set {n}', { name: td(exercise.name), n: count + 1 }) : other && td(other.name);
     setTimer(next && exercise.rest > 0 ? { id: Date.now(), seconds: exercise.rest, next } : null);
@@ -89,13 +96,14 @@ export function WorkoutPage() {
                 </div>
                 <ExerciseThumb name={e.name} />
               </div>
-              <p className="ex-tip">{td(e.tip)}.</p>
+              <Muscles name={e.name} />
               {EASIER[e.name] && !ready && (
                 <details className="easier">
                   <summary>{t('Te zwaar?')}</summary>
                   <p>{td(EASIER[e.name])}</p>
                 </details>
               )}
+              {!ready && optionsFor(i).length > 0 && <button className="bare swap-link" onClick={() => setSwap(e.name)}><ArrowLeftRight aria-hidden="true" /> {t('Andere oefening')}<span className="sr-only">: {td(e.name)}</span></button>}
               <div className="ex-sets">
                 <div className="dots">
                   {Array.from({ length: e.sets }, (_, n) => (
@@ -103,10 +111,10 @@ export function WorkoutPage() {
                       key={n}
                       className={n < count ? 'on' : ''}
                       aria-pressed={n < count}
-                      aria-label={t('{name}, set {n}', { name: td(e.name), n: n + 1 })}
+                      aria-label={t('{name}, set {n}', { name: td(e.name), n: n + 1 }) + (n < count && log[e.name]?.[n] ? `: ${log[e.name][n]}` : '')}
                       onClick={() => (n < count ? setSets(week, day, i, n, asked) : finishSet(i))}
                     >
-                      {n + 1}
+                      {(n < count && log[e.name]?.[n]) || n + 1}
                     </button>
                   ))}
                 </div>
@@ -124,6 +132,7 @@ export function WorkoutPage() {
         {done ? t('Maak deze workout weer open') : t('Markeer de hele workout als klaar')}
       </button>
       {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
+      {swapping >= 0 && <SwapDialog name={exercises[swapping].name} options={optionsFor(swapping)} onPick={(name) => swapExercise(week, day, swapping, name, asked)} onClose={closeSwap} />}
       {timer && <RestTimer key={timer.id} seconds={timer.seconds} next={timer.next} onClose={closeTimer} />}
     </div>
   );

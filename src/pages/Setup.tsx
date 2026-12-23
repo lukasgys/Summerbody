@@ -4,7 +4,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { FoodFields } from '../components/FoodFields';
 import { LanguageSwitch } from '../components/Language';
 import { Choice, PlanFields, ProfileFields } from '../components/fields';
-import { SunHero } from '../components/SunHero';
+import { Figure } from '../components/Figure';
+import { SunHero } from '../components/Scene';
 import { useLayer } from '../lib/back';
 import { DAYS, toDateKey } from '../lib/program';
 import type { Kind } from '../lib/types';
@@ -48,7 +49,10 @@ export function Setup() {
 
   return (
     <main className="setup">
-      <SunHero week={step * 2} totalWeeks={12} title="Summer Body" text={t('Thuis trainen zonder materiaal, met een plan dat bij je past.')} />
+      <SunHero week={step * 4} totalWeeks={12} top={null} figure={<Figure pose="cheer" box="40 -8 120 142" floor={false} />}>
+        <h1>Summer Body</h1>
+        <p>{t('Thuis trainen zonder materiaal, met een plan dat bij je past.')}</p>
+      </SunHero>
       <div className="page narrow">
         <LanguageSwitch />
         {step === 1 ? (

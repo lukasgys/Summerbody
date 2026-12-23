@@ -86,6 +86,7 @@ export const poses = {
   plank: plank(),
   jumpReach: { hip: [94, 62], shoulder: [96, 26], hands: [[102, -8]], feet: [[92, 115]], toes: [-60], arrow: [128, 88, 128, 54] },
   reach: reach(94),
+  cheer: front({ hands: [[70, 6, 1], [130, 6, -1]] }),
   lungeAir: { hip: [98, 72], shoulder: [99, 36], hands: [[116, 52], [84, 62]], feet: [[72, 112], [120, 114]], toes: [-60, -30], arrow: [148, 92, 148, 60] },
   plankIn: above({}),
   plankOut: above({ feet: [[54, 34, 0], [54, 90, 0]] }),
