@@ -127,7 +127,7 @@ describe('favoriete gerechten', () => {
   const monday = '2026-12-21';
   const count = (id: string, since: string | undefined, on: boolean) => {
     const prefs = { ...defaultFood(), moments: 5 as const, liked: since ? { [id]: since } : {} };
-    return Object.values(weekMenu(prefs, { ...defaultCustom(), maxMinutes: 60, on }, true, monday)).flatMap((d) => Object.values(d)).filter((d) => d.id === id).length;
+    return Object.values(weekMenu(prefs, { ...defaultCustom(), maxMinutes: 60, on }, monday)).flatMap((d) => Object.values(d)).filter((d) => d.id === id).length;
   };
   it('komen vaker terug, maar pas vanaf de volgende week', () => {
     for (const slot of slotsFor(5)) for (const { id } of options(slot, defaultFood())) for (const on of [false, true]) {
@@ -137,7 +137,7 @@ describe('favoriete gerechten', () => {
   });
   it('gaan nooit boven een allergie', () => {
     const liked = Object.fromEntries(options('dinner', defaultFood()).map((d) => [d.id, '2026-12-14']));
-    const week = weekMenu({ ...defaultFood(), diet: 'veganistisch', liked }, defaultCustom(), false, monday);
+    const week = weekMenu({ ...defaultFood(), diet: 'veganistisch', liked }, defaultCustom(), monday);
     expect(Object.values(week).flatMap((d) => d.dinner!.ingredients.map((i) => i.food))).not.toContain('kip');
   });
 });

@@ -1,7 +1,7 @@
 {
   "name": "summerbody",
   "private": true,
-  "version": "3.2.1",
+  "version": "3.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,6 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
-    "@capgo/native-purchases": "^9.0.1",
     "@fontsource-variable/anybody": "^5.0.0",
     "@fontsource-variable/instrument-sans": "^5.0.0",
     "lucide-react": "0.487.0",

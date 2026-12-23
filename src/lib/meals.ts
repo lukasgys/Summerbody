@@ -176,8 +176,8 @@ function basicWeek(prefs: FoodPrefs, monday: string): WeekMenu {
 export const swapKey = (day: DayKey, slot: MealSlot, custom: boolean, monday: string) =>
   custom ? `${monday}|${day}-${slot}` : `${day}-${slot}`;
 
-export function weekMenu(prefs: FoodPrefs, plan: CustomPlan, plus: boolean, monday: string): WeekMenu {
-  const custom = plus && plan.on;
+export function weekMenu(prefs: FoodPrefs, plan: CustomPlan, monday: string): WeekMenu {
+  const custom = plan.on;
   const week = custom ? customWeek(prefs, plan, monday) : basicWeek(prefs, monday);
   for (const { key: day } of DAYS) {
     for (const slot of slotsFor(prefs.moments)) {

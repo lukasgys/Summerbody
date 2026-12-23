@@ -11,7 +11,6 @@ import { Today } from './pages/Today';
 import { TrainingPage } from './pages/Training';
 import { WorkoutPage } from './pages/Workout';
 import { Workouts } from './pages/Workouts';
-import { SHOW_CUSTOM } from './lib/plus';
 import { StoreProvider } from './store';
 
 function Crash() {
@@ -37,7 +36,7 @@ const routes = [
       { path: '/workout/:week/:day/:kind?', element: <WorkoutPage /> },
       { path: '/nutrition', element: <Nutrition /> },
       { path: '/eetvoorkeuren', element: <FoodPreferences /> },
-      ...(SHOW_CUSTOM ? [{ path: '/eigen-schema', element: <CustomPlanPage /> }] : []),
+      { path: '/eigen-schema', element: <CustomPlanPage /> },
       { path: '/progress', element: <Progress /> },
       { path: '/settings', element: <Settings /> },
       { path: '/privacy', element: <Privacy /> },

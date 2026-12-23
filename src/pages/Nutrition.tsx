@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { ALLERGENS } from '../data/foods';
 import { DIETS, isBlocked, options, shoppingList, slotsFor, swapKey, type WeekMenu } from '../lib/meals';
 import { GOALS, SLOTS, TIP_FOODS, TIPS } from '../lib/nutrition';
-import { SHOW_CUSTOM } from '../lib/plus';
 import { dayKeyOf, dayName, DAYS } from '../lib/program';
 import type { DayKey, FoodPrefs, MealSlot } from '../lib/types';
 import { useMenu } from '../lib/useMenu';
@@ -23,7 +22,7 @@ export function summary(food: FoodPrefs): string {
 }
 
 export function Nutrition() {
-  const { state, today, todayKey, toggleMeal, update, plus } = useStore();
+  const { state, today, todayKey, toggleMeal, update } = useStore();
   const current = dayKeyOf(today);
   const [day, setDay] = useState<DayKey>(current);
   const [view, setView] = useState<'menu' | 'list'>('menu');
@@ -68,9 +67,9 @@ export function Nutrition() {
         <Link className="row-link" to="/eetvoorkeuren">
           <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(food)}</small></span><ChevronRight aria-hidden="true" />
         </Link>
-        {SHOW_CUSTOM && <Link className="row-link" to="/eigen-schema">
-          <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : plus ? t('Staat uit') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
-        </Link>}
+        <Link className="row-link" to="/eigen-schema">
+          <span><strong>{t('Eigen voedingsschema')}</strong><small>{isCustom ? t('Staat aan, elke week nieuw') : t('Laat een schema maken met wat jij graag eet')}</small></span><ChevronRight aria-hidden="true" />
+        </Link>
       </section>
 
       <div className="tabs" role="group" aria-label={t('Weergave')}>

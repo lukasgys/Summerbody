@@ -3,7 +3,6 @@ import { setLang, t } from './i18n';
 import { schedule, toDateKey, workoutId } from './lib/program';
 import { trainingOf } from './lib/level';
 import { syncBars, syncReminders } from './lib/native';
-import { checkPlus, savedPlus, SHOW_CUSTOM } from './lib/plus';
 import { defaultState, demoState, loadState, saveState } from './lib/storage';
 import type { AppState, DayKey, Feel, Kind, MealSlot, Measurement } from './lib/types';
 
@@ -11,9 +10,6 @@ interface Store {
   state: AppState;
   today: Date;
   todayKey: string;
-  /** Heeft deze gebruiker het eigen voedingsschema gekocht? In het voorbeeld staat het open. */
-  plus: boolean;
-  setPlus: (plus: boolean) => void;
   update: (patch: Partial<AppState>) => void;
   setSets: (week: number, day: DayKey, exercise: number, done: number, kind?: Kind) => void;
   toggleWorkout: (week: number, day: DayKey, kind?: Kind) => void;
@@ -48,15 +44,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);
   // Voor het tekenen, zodat elk onderdeel meteen de juiste taal gebruikt.
   setLang(state.lang);
-  const [bought, setPlus] = useState(savedPlus);
-  const plus = SHOW_CUSTOM && (bought || state.demo);
   const today = useToday();
   const todayKey = toDateKey(today);
 
   useEffect(() => saveState(state), [state]);
-  useEffect(() => {
-    checkPlus().then(setPlus);
-  }, []);
   const { reminder, plan, setupDone, demo } = state;
   useEffect(() => {
     syncReminders(setupDone && !demo ? reminder : null, plan, today);
@@ -76,8 +67,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state,
       today,
       todayKey,
-      plus,
-      setPlus,
       update: (patch) => setState((s) => ({ ...s, ...patch })),
       setSets: (week, day, exercise, done, asked) =>
         setState((s) => {
@@ -136,7 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startDemo: () => setState((s) => demoState(new Date(), s.theme, s.lang)),
       reset: () => setState((s) => ({ ...defaultState(), theme: s.theme, lang: s.lang })),
     }),
-    [state, today, todayKey, plus],
+    [state, today, todayKey],
   );
 
   return <Context.Provider value={store}>{children}</Context.Provider>;

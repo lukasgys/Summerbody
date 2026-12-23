@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { t, td, type Key } from '../i18n';
 import { Link, useNavigate } from 'react-router';
 import { AllergyNotice, FoodFields, FoodPicker } from '../components/FoodFields';
 import { Choice, Range } from '../components/fields';
-import { isCancel, ANDROID } from '../lib/native';
 import { adapt, isBlocked, plate, portionFactor, weekMenu } from '../lib/meals';
 import { recipes } from '../data/recipes';
 import { dailyTarget, SLOTS } from '../lib/nutrition';
 import { mondayOf, toDateKey } from '../lib/program';
-import { buyPlus, checkPlus, plusPrice } from '../lib/plus';
 import type { CustomPlan } from '../lib/types';
 import { useStore } from '../store';
 
@@ -52,37 +50,16 @@ const FEATURES: Key[] = [
 ];
 
 export function CustomPlanPage() {
-  const { state, today, plus, setPlus, update } = useStore();
+  const { state, today, update } = useStore();
   const navigate = useNavigate();
   const [plan, setPlan] = useState<CustomPlan>(state.custom);
-  const [price, setPrice] = useState<string>();
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
   const set = (patch: Partial<CustomPlan>) => setPlan({ ...plan, ...patch });
 
-  useEffect(() => {
-    if (!plus) plusPrice().then(setPrice);
-  }, [plus]);
-
   const preview = useMemo(() => {
-    const menu = weekMenu(state.food, { ...plan, on: true }, true, toDateKey(mondayOf(today))).monday;
+    const menu = weekMenu(state.food, { ...plan, on: true }, toDateKey(mondayOf(today))).monday;
     const factor = portionFactor(menu, dailyTarget(state.profile).kcal);
     return SLOTS.filter((s) => menu[s.key]).map((s) => ({ slot: s.name, meal: plate(menu[s.key]!, factor) }));
   }, [state.food, state.profile, state.lang, plan, today]);
-
-  const run = async (action: () => Promise<boolean>, none: string) => {
-    setBusy(true);
-    setMessage('');
-    try {
-      const ok = await action();
-      setPlus(ok);
-      setMessage(ok ? t('Je eigen voedingsschema staat open.') : none);
-    } catch (error) {
-      if (!isCancel(error)) setMessage(t('De aankoop is niet gelukt. Er is niets veranderd. Probeer het later opnieuw.'));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const save = () => {
     update({ custom: { ...plan, on: true } });
@@ -95,26 +72,9 @@ export function CustomPlanPage() {
       <h1>{t('Eigen voedings\u00adschema')}</h1>
       <p className="lead">{t('Een weekschema met wat jij graag eet. Je allergieën en voorkeuren tellen altijd mee.')}</p>
 
-      {!plus && (
-        <section className="offer" aria-label={t('Wat je krijgt')}>
-          <ul className="tips">{FEATURES.map((f) => <li key={f}>{td(f)}</li>)}</ul>
-          {ANDROID ? (
-            <>
-              <button className="btn primary wide" disabled={busy || !price} onClick={() => run(buyPlus, t('Je betaling loopt nog. Het schema gaat open zodra Google ze bevestigt.'))}>
-                {price ? t('Koop voor {price}', { price }) : t('De winkel is nu niet bereikbaar')}
-              </button>
-              <p className="muted">{t('Je betaalt één keer via Google Play. Het is geen abonnement.')}</p>
-              <button className="link" disabled={busy} onClick={() => run(checkPlus, t('Geen eerdere aankoop gevonden op dit Google-account.'))}>{t('Ik heb dit al gekocht')}</button>
-            </>
-          ) : (
-            <p className="notice">{t('Dit schema kopen kan alleen in de Android-app, zodra die in Google Play staat. Hieronder zie je alvast hoe het werkt.')}</p>
-          )}
-          <p className="muted">{t('Het gewone weekmenu blijft gratis, ook met allergieën en andere voorkeuren.')}</p>
-        </section>
-      )}
-      <p role="status" className="status">{message}</p>
+      {!state.custom.on && <ul className="tips">{FEATURES.map((f) => <li key={f}>{td(f)}</li>)}</ul>}
 
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (plus) save(); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <FoodPicker label={t('Wat eet je graag?')} hint={t('Kies een paar ingrediënten. Die komen vaker terug.')} eats={state.food} value={plan.favorites.filter((f) => !isBlocked(f, state.food))} onChange={(favorites) => set({ favorites })} />
         <Choice
           legend={t('Hoeveel tijd heb je om te koken?')} value={String(plan.maxMinutes) as '15' | '30' | '60'}
@@ -133,17 +93,15 @@ export function CustomPlanPage() {
         <Range label={t('Boodschappen voor')} value={plan.persons} unit={plan.persons === 1 ? t('persoon') : t('personen')} min={1} max={6} onChange={(persons) => set({ persons })} />
 
         <section className="target preview-day" aria-live="polite">
-          <h2>{plus ? t('Zo ziet je maandag eruit') : t('Voorbeeld van een maandag')}</h2>
+          <h2>{t('Zo ziet je maandag eruit')}</h2>
           <ul>{preview.map(({ slot, meal }) => <li key={slot}><small>{slot}</small>{meal.name}</li>)}</ul>
           <button type="button" className="btn small" onClick={() => set({ seed: plan.seed + 1 })}>{t('Maak een ander voorstel')}</button>
         </section>
         {state.food.avoid.length > 0 && <AllergyNotice />}
-        {plus && (
-          <div className="btn-row">
-            {state.custom.on && <button type="button" className="btn" onClick={() => { update({ custom: { ...plan, on: false } }); navigate('/nutrition'); }}>{t('Gebruik het gewone menu')}</button>}
-            <button className="btn primary">{t('Gebruik dit schema')}</button>
-          </div>
-        )}
+        <div className="btn-row">
+          {state.custom.on && <button type="button" className="btn" onClick={() => { update({ custom: { ...plan, on: false } }); navigate('/nutrition'); }}>{t('Gebruik het gewone menu')}</button>}
+          <button className="btn primary">{t('Gebruik dit schema')}</button>
+        </div>
       </form>
       <p className="muted">{t('Dit is geen dieetadvies. Heb je een aandoening of volg je een dieet op doktersadvies, praat dan met een diëtist.')}</p>
     </div>

@@ -65,7 +65,7 @@ describe('allergieën en voorkeuren', () => {
         swaps: { 'monday-dinner': recipes[Math.floor(next() * recipes.length)].id },
       });
       const custom = { ...defaultCustom(), on: n % 2 === 0, favorites: ids.filter(() => next() < 0.1), seed: n };
-      const week = weekMenu(p, custom, true, monday);
+      const week = weekMenu(p, custom, monday);
       const used = Object.values(week).flatMap((d) => Object.values(d)).flatMap((d) => d.ingredients.map((i) => i.food));
       expect(violations(p, used)).toEqual([]);
     }
@@ -101,13 +101,13 @@ describe('allergieën en voorkeuren', () => {
 describe('weekmenu', () => {
   it('volgt het aantal eetmomenten', () => {
     for (const moments of [3, 4, 5] as const) {
-      const week = weekMenu(prefs({ moments }), defaultCustom(), false, monday);
+      const week = weekMenu(prefs({ moments }), defaultCustom(), monday);
       for (const d of DAYS) expect(Object.keys(week[d.key])).toHaveLength(moments);
     }
   });
   it('komt dicht bij het dagdoel', () => {
     for (const moments of [3, 4, 5] as const) {
-      const week = weekMenu(prefs({ moments }), defaultCustom(), false, monday);
+      const week = weekMenu(prefs({ moments }), defaultCustom(), monday);
       for (const kcal of [1500, 1900, 2300, 2700]) {
         for (const { key } of DAYS) {
           const factor = portionFactor(week[key], kcal);
@@ -119,16 +119,17 @@ describe('weekmenu', () => {
   });
   it('houdt een zelf gekozen gerecht vast, maar niet als het niet meer mag', () => {
     const swaps = { [swapKey('monday', 'dinner', false, monday)]: 'zalm-aardappel' };
-    expect(weekMenu(prefs({ swaps }), defaultCustom(), false, monday).monday.dinner!.name).toContain('Zalm');
-    expect(weekMenu(prefs({ swaps, avoid: ['vis'] }), defaultCustom(), false, monday).monday.dinner!.name).not.toContain('Zalm');
+    expect(weekMenu(prefs({ swaps }), defaultCustom(), monday).monday.dinner!.name).toContain('Zalm');
+    expect(weekMenu(prefs({ swaps, avoid: ['vis'] }), defaultCustom(), monday).monday.dinner!.name).not.toContain('Zalm');
   });
-  it('gebruikt het eigen schema alleen na aankoop', () => {
-    const on = { ...defaultCustom(), on: true };
-    expect(weekMenu(prefs(), on, false, monday)).toEqual(weekMenu(prefs(), defaultCustom(), false, monday));
+  it('gebruikt het eigen schema zodra iemand het aanzet', () => {
+    const swaps = { [swapKey('monday', 'dinner', true, monday)]: 'zalm-aardappel' };
+    expect(weekMenu(prefs({ swaps }), { ...defaultCustom(), on: true }, monday).monday.dinner!.id).toBe('zalm-aardappel');
+    expect(weekMenu(prefs({ swaps }), defaultCustom(), monday)).toEqual(weekMenu(prefs(), defaultCustom(), monday));
   });
   it('kiest favorieten vaker en houdt rekening met tijd en koken voor twee dagen', () => {
     const plan = { ...defaultCustom(), on: true, favorites: ['zalm', 'tonijn'] as FoodId[], cookTwice: true, sameBreakfast: true, maxMinutes: 30 as const };
-    const week = weekMenu(prefs(), plan, true, monday);
+    const week = weekMenu(prefs(), plan, monday);
     const dishes = Object.values(week).flatMap((d) => Object.values(d));
     expect(dishes.some((d) => d.ingredients.some((i) => i.food === 'zalm'))).toBe(true);
     expect(dishes.every((d) => d.minutes <= 30)).toBe(true);
@@ -137,7 +138,7 @@ describe('weekmenu', () => {
   });
   it('maakt elke week een ander schema, maar blijft binnen de week gelijk', () => {
     const plan = { ...defaultCustom(), on: true };
-    const names = (m: string) => JSON.stringify(Object.values(weekMenu(prefs(), plan, true, m)).map((d) => d.dinner!.id));
+    const names = (m: string) => JSON.stringify(Object.values(weekMenu(prefs(), plan, m)).map((d) => d.dinner!.id));
     expect(names(monday)).toBe(names(monday));
     expect(names(monday)).not.toBe(names('2026-12-28'));
   });
@@ -145,7 +146,7 @@ describe('weekmenu', () => {
 
 describe('boodschappen', () => {
   it('telt ingrediënten op en rekent voor meer personen', () => {
-    const week = weekMenu(prefs(), defaultCustom(), false, monday);
+    const week = weekMenu(prefs(), defaultCustom(), monday);
     const one = shoppingList(week, ['monday'], 2000, 1).flatMap((g) => g.items);
     const two = shoppingList(week, ['monday'], 2000, 2).flatMap((g) => g.items);
     expect(new Set(one.map((i) => i.food)).size).toBe(one.length);
