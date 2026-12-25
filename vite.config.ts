@@ -47,6 +47,9 @@ export default defineConfig(({ mode }) => {
         closeBundle() {
           if (single || android) return;
           copyFileSync('dist/index.html', 'dist/404.html');
+          // De vaste pagina's krijgen settings.html en zo: dan geeft een rechtstreekse link geen foutcode.
+          for (const page of ['setup', 'uitdaging', 'reeks', 'levels', 'trofeeen', 'workouts', 'nutrition', 'eetvoorkeuren', 'eigen-schema', 'progress', 'settings'])
+            copyFileSync('dist/index.html', `dist/${page}.html`);
           for (const page of ['privacy', 'terms']) {
             mkdirSync(`dist/${page}`, { recursive: true });
             copyFileSync('dist/index.html', `dist/${page}/index.html`);
