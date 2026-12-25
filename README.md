@@ -4,8 +4,8 @@ Een app om thuis te trainen zonder materiaal. Je kiest je trainingsdagen, volgt 
 
 ![Het startscherm met het programma als zonsopgang](docs/desktop.webp)
 
-- **Live:** https://r1075032.github.io/Summerbody/
-- **Testversie voor Android:** [downloadpagina](https://github.com/r1075032/Summerbody/releases/tag/testversie)
+- **Live:** https://lukasgys.github.io/Summerbody/
+- **Testversie voor Android:** [downloadpagina](https://github.com/lukasgys/Summerbody/releases/tag/testversie)
 - **Ontwerp in Figma (eerste versie):** [Thuis trainingsschema en voedingsplan](https://www.figma.com/make/VTGevit5sjAPantDP4CB70/Thuis-trainingsschema-en-voedingsplan)
 - **Van schets tot eindresultaat:** [Figma-bestand](https://www.figma.com/design/po4GE6iprBtqD2gnZKXT7f)
 - **Presentatie:** [Figma Slides](https://www.figma.com/slides/pGMprpRCAy1x8rZMBgTjD9)
@@ -96,4 +96,4 @@ De app is ingepakt met Capacitor. Hoe je hem bouwt, ondertekent en in Google Pla
 - Geen calorietekort voor minderjarigen of bij een laag gewicht.
 - Van 50 naar 6 pakketten.
 
-De eerste versie staat onder de tag [`v1-origineel`](https://github.com/r1075032/Summerbody/tree/v1-origineel).
+De eerste versie staat onder de tag [`v1-origineel`](https://github.com/lukasgys/Summerbody/tree/v1-origineel).
