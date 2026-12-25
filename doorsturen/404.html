@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Summer Body is verhuisd</title>
+<meta http-equiv="refresh" content="3;url=https://lukasgys.github.io/summer_body/">
+<script>
+// Het oude adres van de app. Wie de app al gebruikte, gaat naar de app. De gegevens blijven staan, want het domein is hetzelfde.
+(function () {
+  var pad = location.pathname.replace(/^\/Summerbody\/?/i, '').replace(/index\.html$/, ''), nieuw = '/summer_body/', eigen = false;
+  try { eigen = !!localStorage.getItem('summerbody'); } catch (e) {}
+  if (/^privacy/.test(pad)) nieuw += 'privacy.html';
+  else if (/^terms/.test(pad)) nieuw += 'voorwaarden.html';
+  else if (pad || eigen || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) nieuw += 'app/' + pad.replace(/\.html$/, '');
+  location.replace(nieuw);
+})();
+</script>
+</head>
+<body style="font:1.1rem/1.6 system-ui,sans-serif;margin:2rem;color:#123047">
+<p>Summer Body is verhuisd naar <a href="https://lukasgys.github.io/summer_body/">lukasgys.github.io/summer_body</a>.</p>
+</body>
+</html>

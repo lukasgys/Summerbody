@@ -1,4 +1,5 @@
-name: Bouwen en publiceren
+# De website en de iPhone-versie staan in lukasgys/summer_body. Hier staat enkel nog een pagina die het oude adres doorstuurt.
+name: Testen en doorsturen
 
 on:
   push:
@@ -29,7 +30,7 @@ jobs:
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: doorsturen
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

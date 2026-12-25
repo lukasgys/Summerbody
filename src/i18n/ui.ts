@@ -1,5 +1,32 @@
 /** Teksten op de schermen: Nederlands naar [Engels, Frans]. */
 export const ui = {
+  // Over jou
+  'Kies je trainingsdagen': ['Choose your training days', 'Choisir mes jours'],
+  'Bij Voortgang zie je dan je gewicht, BMI en doel. Alles blijft op dit toestel.': ['You will then see your weight, BMI and goal under Progress. Everything stays on this device.', 'Tu verras ainsi ton poids, ton IMC et ton objectif dans Progrès. Tout reste sur cet appareil.'],
+  'Sla over': ['Skip', 'Passer'],
+  'Je doel': ['Your goal', 'Ton objectif'],
+  BMI: ['BMI', 'IMC'],
+  'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Jij zit eronder. Praat er eens over met je huisarts.': ['For adults, 18.5 to 25 is a healthy weight. You are below that. Consider talking to your doctor.', 'Pour un adulte, un IMC de 18,5 à 25 correspond à un poids santé. Tu es en dessous. Parles-en à ton médecin.'],
+  'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Daar zit jij tussen.': ['For adults, 18.5 to 25 is a healthy weight. You are in that range.', 'Pour un adulte, un IMC de 18,5 à 25 correspond à un poids santé. Tu es dans cette zone.'],
+  'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Jij zit erboven.': ['For adults, 18.5 to 25 is a healthy weight. You are above that.', 'Pour un adulte, un IMC de 18,5 à 25 correspond à un poids santé. Tu es au-dessus.'],
+  'Ben je jonger dan 18, dan hangt een gezonde BMI af van je leeftijd. Je huisarts kan je meer vertellen.': ['If you are under 18, a healthy BMI depends on your age. Your doctor can tell you more.', 'Avant 18 ans, un IMC sain dépend de ton âge. Ton médecin peut t’en dire plus.'],
+  'Je BMI kan misleidend zijn. Spieren zijn zwaarder dan vet van dezelfde grootte, dus met veel spiermassa komt hij te hoog uit.': ['Your BMI can be misleading. Muscle is heavier than fat of the same size, so with a lot of muscle it comes out too high.', 'Ton IMC peut être trompeur. À volume égal, le muscle pèse plus que la graisse, donc avec beaucoup de muscles il est trop élevé.'],
+  'Nog niet ingevuld': ['Not filled in yet', 'Pas encore rempli'],
+  // Voeding aan- of uitzetten
+  'Zet voeding aan': ['Turn on food', 'Activer les repas'],
+  'Je krijgt een weekmenu met porties op jouw maat. Je kunt voeding altijd weer uitzetten bij Instellingen.': ['You get a weekly menu with portions that fit you. You can always turn food off again in Settings.', 'Tu reçois un menu hebdomadaire avec des portions adaptées. Tu peux toujours désactiver les repas dans les réglages.'],
+  'Weekmenu met porties en boodschappenlijst': ['Weekly menu with portions and shopping list', 'Menu hebdomadaire avec portions et liste de courses'],
+  // Installeren en updaten
+  'Er is een nieuwe versie': ['There is a new version', 'Une nouvelle version est disponible'],
+  'Update Summer Body om verder te trainen. Je schema, reeks en trofeeën blijven staan.': ['Update Summer Body to keep training. Your plan, streak and trophies stay.', 'Mets Summer Body à jour pour continuer. Ton programme, ta série et tes trophées sont conservés.'],
+  'Nu updaten': ['Update now', 'Mettre à jour'],
+  'Je browser downloadt de nieuwe versie. Open daarna het bestand en tik op Updaten.': ['Your browser downloads the new version. Then open the file and tap Update.', 'Ton navigateur télécharge la nouvelle version. Ouvre ensuite le fichier et appuie sur Mettre à jour.'],
+  'Deze versie is voor iPhone': ['This version is for iPhone', 'Cette version est pour iPhone'],
+  'Heb je een Android-telefoon? Download dan de app. Op een iPhone open je deze pagina in Safari.': ['Do you have an Android phone? Download the app. On an iPhone, open this page in Safari.', 'Tu as un téléphone Android ? Télécharge l’application. Sur iPhone, ouvre cette page dans Safari.'],
+  'Naar de downloadpagina': ['Go to the download page', 'Aller à la page de téléchargement'],
+  'Zet Summer Body eerst op je beginscherm.': ['Add Summer Body to your Home Screen first.', 'Ajoute d’abord Summer Body à ton écran d’accueil.'],
+  'Wat je hier in Safari invult, verhuist niet mee naar de app.': ['What you fill in here in Safari does not move to the app.', 'Ce que tu saisis ici dans Safari ne suit pas dans l’application.'],
+  'Zo doe je dat': ['Show me how', 'Voir comment faire'],
   // Vaste lijsten
   Maandag: ['Monday', 'Lundi'],
   Dinsdag: ['Tuesday', 'Mardi'],
@@ -256,10 +283,7 @@ export const ui = {
   'Bekijk het voorbeeld': ['View the example', 'Voir l’exemple'],
   'Over jou': ['About you', 'À propos de toi'],
   'Hiermee berekenen we hoeveel je per dag nodig hebt. Alles blijft op dit toestel.': ['We use this to work out how much you need each day. Everything stays on this device.', 'Cela sert à calculer tes besoins quotidiens. Tout reste sur cet appareil.'],
-  'Verder naar eten': ['Continue to food', 'Continuer vers les repas'],
   'Wat eet je?': ['What do you eat?', 'Que manges-tu ?'],
-  'Niets hiervan is verplicht. Je past het later aan bij Voeding.': ['None of this is required. You can change it later under Food.', 'Rien n’est obligatoire. Tu peux le modifier plus tard dans Repas.'],
-  'Kies je trainingsdagen': ['Choose your training days', 'Choisir mes jours d’entraînement'],
   'Je schema': ['Your schedule', 'Ton programme'],
   'Laat zeker één rustdag per week. Spieren groeien tussen de trainingen door.': ['Keep at least one rest day a week. Muscles grow between workouts.', 'Garde au moins un jour de repos par semaine. Les muscles grandissent entre les séances.'],
   'Oefeningen zonder springen, beter voor knieën en buren': ['Exercises without jumping, easier on knees and neighbours', 'Exercices sans sauts, mieux pour les genoux et les voisins'],

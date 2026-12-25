@@ -25,7 +25,7 @@ import { useStore } from '../store';
 const UNTIL: Record<MealSlot, number> = { breakfast: 10, snack1: 12, lunch: 15, snack2: 17, dinner: 24 };
 
 export function Today() {
-  const { state, today, todayKey, setWater, toggleMeal, moveWorkout, setShort, newProgram } = useStore();
+  const { state, today, todayKey, setWater, moveWorkout, setShort, newProgram } = useStore();
   const navigate = useNavigate();
   const [moved, setMoved] = useState<DayKey | null>(null);
   const [guide, openGuide, closeGuide] = useLayer<string>('guide');
@@ -53,10 +53,6 @@ export function Today() {
   const started = (state.sets[id] ?? []).some((n) => n > 0);
   const next = nextSession(plan, completions, today);
 
-  const { plates } = useMenu(day);
-  const eaten = state.meals[todayKey] ?? [];
-  const hour = new Date().getHours();
-  const meal = SLOTS.find((s) => plates[s.key] && !eaten.includes(s.key) && UNTIL[s.key] > hour);
   const water = Math.min(WATER_GOAL, state.water[todayKey] ?? 0);
   const enough = water === WATER_GOAL;
 
@@ -176,17 +172,29 @@ export function Today() {
           </div>
         </section>
 
-        <section className="next-meal" aria-labelledby="eten">
-          <div>
-            <h2 id="eten">{meal ? t('Straks: {meal}', { meal: midSentence(meal.name) }) : t('Eten vandaag')}</h2>
-            <p aria-live="polite">{meal ? plates[meal.key]!.name : t('Er staat niets meer op je menu.')}</p>
-            <Link className="more" to="/nutrition">{t('Bekijk het menu')} <ChevronRight aria-hidden="true" /></Link>
-          </div>
-          {meal && <button className="icon-btn" aria-label={t('{name} is gegeten', { name: plates[meal.key]!.name })} onClick={() => toggleMeal(meal.key)}><Check aria-hidden="true" /></button>}
-        </section>
+        {state.nutrition && <NextMeal day={day} />}
       </div>
       {timing && <TimeDialog week={week} day={day} onClose={closeTime} />}
       {shown && <ExerciseGuide exercise={shown} onClose={closeGuide} />}
     </>
+  );
+}
+
+/** De eerstvolgende maaltijd, alleen voor wie voeding aanzette. */
+function NextMeal({ day }: { day: DayKey }) {
+  const { state, todayKey, toggleMeal } = useStore();
+  const { plates } = useMenu(day);
+  const eaten = state.meals[todayKey] ?? [];
+  const hour = new Date().getHours();
+  const meal = SLOTS.find((s) => plates[s.key] && !eaten.includes(s.key) && UNTIL[s.key] > hour);
+  return (
+    <section className="next-meal" aria-labelledby="eten">
+      <div>
+        <h2 id="eten">{meal ? t('Straks: {meal}', { meal: midSentence(meal.name) }) : t('Eten vandaag')}</h2>
+        <p aria-live="polite">{meal ? plates[meal.key]!.name : t('Er staat niets meer op je menu.')}</p>
+        <Link className="more" to="/nutrition">{t('Bekijk het menu')} <ChevronRight aria-hidden="true" /></Link>
+      </div>
+      {meal && <button className="icon-btn" aria-label={t('{name} is gegeten', { name: plates[meal.key]!.name })} onClick={() => toggleMeal(meal.key)}><Check aria-hidden="true" /></button>}
+    </section>
   );
 }

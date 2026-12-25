@@ -13,6 +13,7 @@ import { LIBRARY } from '../data/variants';
 import { workouts } from '../data/workouts';
 import { isTimed, records, weekMuscles } from '../lib/log';
 import { levelOf, repsAt } from '../lib/level';
+import { bmiOf, bmiRange, GOALS } from '../lib/nutrition';
 import { currentWeek, DAYS, dateOf, fromDateKey, isDone, phases, schedule, sessions, toDateKey } from '../lib/program';
 import type { DayKey, Measurement } from '../lib/types';
 import { earned, scores, SERIES } from '../lib/trophies';
@@ -47,6 +48,7 @@ export function Progress() {
           ? t('Je eerste training verschijnt hier zodra ze klaar is.')
           : t('Je deed {n} van de {total} geplande trainingen tot nu toe.', { n: kept, total: past.length })}
       </p>
+      {state.about && <About />}
 
       <Link className="trophy-link" to="/trofeeen">
         <span className="trophy-row">{mine.slice(-3).map((x) => <Medal key={x.series} tier={x.tier} goal={x.goal} got />)}{!mine.length && <Medal tier={0} goal={1} got={false} />}</span>
@@ -104,6 +106,29 @@ export function Progress() {
       <Measurements />
     </div>
     </>
+  );
+}
+
+const BMI_TEXT = {
+  low: 'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Jij zit eronder. Praat er eens over met je huisarts.',
+  healthy: 'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Daar zit jij tussen.',
+  high: 'Voor volwassenen is 18,5 tot 25 een gezond gewicht. Jij zit erboven.',
+} as const;
+
+/** Je doel en je BMI. De BMI volgt je laatste gewicht. */
+function About() {
+  const { profile } = useStore().state;
+  const range = bmiRange(profile);
+  return (
+    <section aria-labelledby="over-jou">
+      <h2 id="over-jou">{t('Over jou')}</h2>
+      <dl className="compare">
+        <div><dt>{t('Je doel')}</dt><dd><strong>{GOALS.find((g) => g.key === profile.goal)!.name}</strong></dd></div>
+        <div><dt>{t('BMI')}</dt><dd><strong>{bmiOf(profile).toLocaleString(locale(), { minimumFractionDigits: 1 })}</strong></dd></div>
+      </dl>
+      <p className="muted">{range ? t(BMI_TEXT[range]) : t('Ben je jonger dan 18, dan hangt een gezonde BMI af van je leeftijd. Je huisarts kan je meer vertellen.')}</p>
+      <p className="muted">{t('Je BMI kan misleidend zijn. Spieren zijn zwaarder dan vet van dezelfde grootte, dus met veel spiermassa komt hij te hoog uit.')}</p>
+    </section>
   );
 }
 

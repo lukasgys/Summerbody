@@ -4,13 +4,13 @@ Een app om thuis te trainen zonder materiaal. Je kiest je trainingsdagen, volgt 
 
 ![Het startscherm met het programma als zonsopgang](docs/desktop.webp)
 
-- **Live:** https://lukasgys.github.io/Summerbody/
-- **Testversie voor Android:** [downloadpagina](https://github.com/lukasgys/Summerbody/releases/tag/testversie)
+- **Website en download:** https://lukasgys.github.io/summer_body/
+- **Bestanden van de website:** [summer_body](https://github.com/lukasgys/summer_body)
 - **Ontwerp in Figma (eerste versie):** [Thuis trainingsschema en voedingsplan](https://www.figma.com/make/VTGevit5sjAPantDP4CB70/Thuis-trainingsschema-en-voedingsplan)
 - **Van schets tot eindresultaat:** [Figma-bestand](https://www.figma.com/design/po4GE6iprBtqD2gnZKXT7f)
 - **Presentatie:** [Figma Slides](https://www.figma.com/slides/pGMprpRCAy1x8rZMBgTjD9)
 
-Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens rond te kijken.
+Op Android is het een gewone app die je van de website haalt. Op iPhone draait ze via Safari. Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens rond te kijken.
 
 ## Wat de app doet
 
@@ -34,7 +34,8 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 - Sets afvinken met een rusttimer die ook klopt als je scherm uit was
 - Tik op een oefening en je ziet met tekeningen en beweging hoe je ze uitvoert
 - Bij elke oefening een lichtere versie, en een stand zonder springen
-- Een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
+- Je BMI en je doel bij Voortgang, als je je gewicht en lengte invult
+- Voeding staat standaard uit. Zet je ze aan, dan krijg je een weekmenu dat rekening houdt met je dieet, de 14 wettelijke allergenen, lactose en alles wat je niet lust
 - Favoriete gerechten die vaker terugkomen
 - Porties op maat, 3 tot 5 eetmomenten en calorieën alleen als je ze wilt zien
 - Een eigen voedingsschema met je favorieten en je kooktijd
@@ -44,7 +45,7 @@ Kies op het startscherm "Bekijk het voorbeeld" om meteen met voorbeeldgegevens r
 - Lichte en donkere weergave, back-up en herstel
 - Installeerbaar en bruikbaar zonder internet
 
-Alles staat in de browser van de gebruiker. Er is geen account en geen server.
+Alles staat op het toestel van de gebruiker. Er is geen account en geen server.
 
 ## Techniek
 
@@ -57,9 +58,10 @@ npm test               tests
 npm run build          controle van de types en build
 npm run build:single   één los bestand: summerbody.html
 npm run build:android  bestanden voor de Android-app in android/
+node website/maak.mjs <map>   de website met de iPhone-versie, na npm run build
 ```
 
-Bij elke push naar `main` test, bouwt en publiceert GitHub Actions de app. Daarvoor staat bij *Settings > Pages* de bron op *GitHub Actions*.
+Bij elke push naar `main` test GitHub Actions de code, bouwt de Android-app en zet die op een virtuele telefoon over de vorige versie. `website/publiceer.sh` zet een geteste versie online. Daarna vraagt de app op Android zelf om de update. Het oude adres (`/Summerbody/`) stuurt door, zie `doorsturen/`.
 
 ## Eten en allergieën
 

@@ -80,3 +80,13 @@ export const TIPS: Key[] = [
   'Kook vooruit voor drukke dagen, dan kies je minder snel voor iets kant-en-klaars.',
   'Eet een paar uur voor je training. Vlak ervoor volstaat een stuk fruit.',
 ];
+
+/** Gewicht gedeeld door lengte in het kwadraat, op één cijfer na de komma. */
+export const bmiOf = ({ weight, height }: Pick<Profile, 'weight' | 'height'>) => Math.round((weight / (height / 100) ** 2) * 10) / 10;
+
+/** De grenzen van de WHO gelden pas vanaf 18 jaar. Voor wie jonger is, zeggen we dus niets over het getal. */
+export function bmiRange(profile: Profile): 'low' | 'healthy' | 'high' | undefined {
+  if (profile.age < 18) return undefined;
+  const bmi = bmiOf(profile);
+  return bmi < 18.5 ? 'low' : bmi < 25 ? 'healthy' : 'high';
+}

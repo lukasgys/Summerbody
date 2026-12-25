@@ -20,6 +20,8 @@ export function defaultState(today = new Date()): AppState {
     version: 2,
     setupDone: false,
     demo: false,
+    nutrition: false,
+    about: false,
     lang: deviceLang(),
     theme: typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     plan: { startDate: toDateKey(today), totalWeeks: 12, trainingDays: ['tuesday', 'wednesday', 'thursday', 'friday'], minutes: 30 },
@@ -62,7 +64,7 @@ const read = (key: string): any => {
 /** Zet gegevens uit versie 1 (losse sleutels) om, zodat niemand zijn voortgang verliest. */
 export function migrateV1(today = new Date()): AppState | undefined {
   if (localStorage.getItem('hasSetupComplete') !== 'true') return undefined;
-  const state: AppState = { ...defaultState(today), lang: 'nl' };
+  const state: AppState = { ...defaultState(today), lang: 'nl', nutrition: true, about: true };
   const prefs = read('trainingPreferences');
   const oldDays: DayKey[] = prefs?.trainingDays ?? state.plan.trainingDays;
   if (prefs) {
@@ -193,6 +195,9 @@ export function parseState(value: any): AppState | undefined {
     ...value,
     // Wie de app al gebruikte voor er een taalkeuze was, houdt het Nederlands.
     lang: isLang(value.lang) ? value.lang : 'nl',
+    // Tot versie 5.2 hoorde voeding er altijd bij. Wie die gebruikte, houdt zijn menu.
+    nutrition: typeof value.nutrition === 'boolean' ? value.nutrition : value.setupDone === true,
+    about: typeof value.about === 'boolean' ? value.about : value.setupDone === true,
     plan: {
       ...value.plan,
       trainingDays: sortDays(value.plan.trainingDays),
@@ -250,6 +255,7 @@ export function demoState(today = new Date(), theme: AppState['theme'] = 'light'
   const state = defaultState(today);
   state.setupDone = true;
   state.demo = true;
+  state.about = true;
   state.theme = theme;
   state.lang = lang;
   state.plan = { startDate: toDateKey(start), totalWeeks: 12, trainingDays: ['monday', 'tuesday', 'thursday', 'saturday'] };

@@ -11,11 +11,11 @@ export const privacy: Record<Lang, Page> = {
   nl: {
     title: 'Privacy van Summer Body',
     blocks: [
-      { p: 'Dit geldt voor de website en de Android-app Summer Body, gemaakt door Lukas Gys. Laatst aangepast op 23 december 2026.' },
+      { p: 'Dit geldt voor de website en de Android-app Summer Body, gemaakt door Lukas Gys. Laatst aangepast op 25 december 2026.' },
       { p: 'Summer Body heeft geen account en geen eigen server. Wat je invult, blijft op je toestel. Wij kunnen het niet zien.' },
       { h: 'Wat de app op je toestel bewaart' },
       { ul: [
-        'Je profiel: gewicht, lengte, leeftijd, geslacht, doel en activiteit',
+        'Je profiel, als je het invult: gewicht, lengte, leeftijd en doel, en bij voeding ook je geslacht en activiteit',
         'Je allergieën, intoleranties en eetvoorkeuren',
         'Je schema, de trainingen die je hebt gedaan en hoe zwaar je ze vond',
         'Je metingen, glazen water en afgevinkte maaltijden',
@@ -29,7 +29,7 @@ export const privacy: Record<Lang, Page> = {
       { p: 'Er zijn geen trackingcookies, geen statistieken en geen reclame. We verkopen of delen je gegevens niet.' },
       { h: 'Wat anderen wel verwerken' },
       { ul: [
-        'De website staat bij GitHub Pages. GitHub kan je IP-adres bewaren om de dienst te beveiligen.',
+        'GitHub toont de website en bewaart de app die je downloadt. De Android-app kijkt er bij het openen of er een nieuwe versie is. We sturen daarbij niets over jou mee, maar GitHub ziet wel je IP-adres en kan het bewaren om de dienst te beveiligen.',
         'Train je samen met de stem, dan leest de spraakfunctie van je toestel de oefeningen en getallen voor. Je profiel gaat daar niet naartoe.',
         'Deel je zelf je voortgang of een back-up, dan ontvangt de app of persoon die je kiest die gegevens.',
       ] },
@@ -42,11 +42,11 @@ export const privacy: Record<Lang, Page> = {
   en: {
     title: 'Summer Body privacy policy',
     blocks: [
-      { p: 'This applies to the Summer Body website and Android app, made by Lukas Gys. Last updated on 23 December 2026.' },
+      { p: 'This applies to the Summer Body website and Android app, made by Lukas Gys. Last updated on 25 December 2026.' },
       { p: 'Summer Body has no accounts and no server of its own. What you enter stays on your device. We cannot see it.' },
       { h: 'What the app stores on your device' },
       { ul: [
-        'Your profile: weight, height, age, sex, goal and activity',
+        'Your profile, if you fill it in: weight, height, age and goal, and for food also your sex and activity',
         'Your allergies, intolerances and food preferences',
         'Your schedule, the workouts you have done and how hard you found them',
         'Your measurements, glasses of water and checked meals',
@@ -60,7 +60,7 @@ export const privacy: Record<Lang, Page> = {
       { p: 'There are no tracking cookies, no statistics and no ads. We do not sell or share your data.' },
       { h: 'What others do process' },
       { ul: [
-        'The website is hosted on GitHub Pages. GitHub may store your IP address to keep the service secure.',
+        'GitHub hosts the website and the app you download. When you open the Android app, it checks there for a new version. We send nothing about you, but GitHub does see your IP address and may store it to keep the service secure.',
         'If you train along with the voice, your device’s speech feature reads out the exercises and numbers. Your profile is not sent to it.',
         'If you share your progress or a backup yourself, the app or person you choose receives that data.',
       ] },
@@ -73,11 +73,11 @@ export const privacy: Record<Lang, Page> = {
   fr: {
     title: 'Confidentialité de Summer Body',
     blocks: [
-      { p: 'Ce texte concerne le site et l’application Android Summer Body, créés par Lukas Gys. Dernière mise à jour le 23 décembre 2026.' },
+      { p: 'Ce texte concerne le site et l’application Android Summer Body, créés par Lukas Gys. Dernière mise à jour le 25 décembre 2026.' },
       { p: 'Summer Body n’a ni compte ni serveur propre. Ce que tu saisis reste sur ton appareil. Nous ne pouvons pas le voir.' },
       { h: 'Ce que l’application garde sur ton appareil' },
       { ul: [
-        'Ton profil : poids, taille, âge, sexe, objectif et activité',
+        'Ton profil, si tu le remplis : poids, taille, âge et objectif, et pour les repas aussi ton sexe et ton activité',
         'Tes allergies, intolérances et préférences alimentaires',
         'Ton programme, les séances que tu as faites et leur difficulté pour toi',
         'Tes mesures, verres d’eau et repas cochés',
@@ -91,7 +91,7 @@ export const privacy: Record<Lang, Page> = {
       { p: 'Il n’y a ni cookies de suivi, ni statistiques, ni publicité. Nous ne vendons et ne partageons pas tes données.' },
       { h: 'Ce que d’autres traitent' },
       { ul: [
-        'Le site est hébergé par GitHub Pages. GitHub peut conserver ton adresse IP pour sécuriser le service.',
+        'GitHub héberge le site et l’application que tu télécharges. À l’ouverture, l’application Android y vérifie s’il existe une nouvelle version. Nous n’envoyons rien sur toi, mais GitHub voit ton adresse IP et peut la conserver pour sécuriser le service.',
         'Si tu t’entraînes avec la voix, la fonction vocale de ton appareil lit les exercices et les nombres. Ton profil ne lui est pas transmis.',
         'Si tu partages toi-même tes progrès ou une sauvegarde, l’application ou la personne choisie reçoit ces données.',
       ] },

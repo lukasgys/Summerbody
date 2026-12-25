@@ -25,6 +25,12 @@ describe('opslag', () => {
     expect(s.completions).toEqual([{ week: 2, day: 'friday', date: '2026-03-13', kind: 'friday' }]);
     expect(s.profile.activity).toBe('light');
   });
+  it('laat voeding uit voor nieuwe gebruikers en aan voor wie ze al had', () => {
+    expect(loadState().nutrition).toBe(false);
+    const { nutrition: _, ...old } = JSON.parse(JSON.stringify(demoState()));
+    expect(parseState(old)!.nutrition).toBe(true);
+    expect(parseState({ ...old, nutrition: false })!.nutrition).toBe(false);
+  });
   it('weigert een onbruikbare back-up', () => {
     expect(parseState({ hello: 1 })).toBeUndefined();
     expect(parseState({ ...demoState(), plan: {} })).toBeUndefined();

@@ -11,7 +11,7 @@ const NAV = [
   { to: '/settings', label: 'Instellingen', icon: Settings },
 ];
 
-const FOOD = ['/eetvoorkeuren', '/eigen-schema'];
+const FOOD = ['/nutrition', '/eetvoorkeuren', '/eigen-schema'];
 const PUBLIC = ['/privacy', '/terms'];
 
 export function Layout() {
@@ -19,6 +19,8 @@ export function Layout() {
   const { pathname } = useLocation();
 
   if (!state.setupDone && !PUBLIC.includes(pathname.replace(/\/$/, ''))) return <Navigate to="/setup" replace />;
+  if (!state.nutrition && FOOD.includes(pathname.replace(/\/$/, ''))) return <Navigate to="/voeding-aan" replace />;
+  const items = NAV.filter(({ to }) => state.nutrition || to !== '/nutrition');
 
   return (
     <div className="shell">
@@ -26,9 +28,9 @@ export function Layout() {
         {t('Naar de inhoud')}
       </a>
       {state.setupDone && (
-        <nav className="nav" aria-label={t('Hoofdmenu')}>
+        <nav className="nav" style={{ '--items': items.length } as React.CSSProperties} aria-label={t('Hoofdmenu')}>
           <span className="brand" aria-hidden="true">Summer Body</span>
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

@@ -169,6 +169,10 @@ export interface AppState {
   version: 2;
   setupDone: boolean;
   demo: boolean;
+  /** Weekmenu en boodschappenlijst. Staat uit tot iemand het zelf aanzet. */
+  nutrition: boolean;
+  /** Of iemand gewicht, lengte, leeftijd en doel invulde. Dat mag je overslaan. */
+  about: boolean;
   theme: Theme;
   lang: Lang;
   plan: Plan;
