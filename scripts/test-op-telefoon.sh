@@ -11,9 +11,12 @@ adb logcat -c
 adb install -r nieuw/summer-body.apk
 start
 adb exec-out screencap -p > beeld/2-nieuwe.png
-adb shell pidof $app
+pid=$(adb shell pidof $app | tr -d '\r')
+test -n "$pid"
 adb logcat -d > beeld/logboek.txt
-if grep -E "FATAL EXCEPTION|Uncaught" beeld/logboek.txt; then exit 1; fi
+# Alleen fouten van de app zelf tellen: Android schrijft ook fouten van andere programma's in dit logboek.
+if grep -E "Process: $app,|ANR in $app" beeld/logboek.txt; then exit 1; fi
+if grep -E "^[^ ]+ +[^ ]+ +$pid .*(FATAL|Uncaught)" beeld/logboek.txt; then exit 1; fi
 # De tekst op het scherm moet van de app komen, niet van een foutpagina.
 adb shell uiautomator dump /sdcard/scherm.xml > /dev/null
 adb pull /sdcard/scherm.xml beeld/scherm.xml > /dev/null
