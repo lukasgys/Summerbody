@@ -73,13 +73,30 @@ export function Range({ label, value, unit, min, max, onChange }: {
   );
 }
 
-export function ProfileFields({ value, onChange }: { value: Profile; onChange: (p: Profile) => void }) {
+interface ProfileProps {
+  value: Profile;
+  onChange: (p: Profile) => void;
+}
+
+/** Wat we iedereen vragen. Zonder voeding is een doel niet meer dan een doel, dus dan staat er geen uitleg over eten bij. */
+export function AboutFields({ value, onChange, food }: ProfileProps & { food?: boolean }) {
   const set = (patch: Partial<Profile>) => onChange({ ...value, ...patch });
   return (
     <>
       <Range label={t('Gewicht')} value={Math.round(value.weight)} unit="kg" min={40} max={150} onChange={(weight) => set({ weight })} />
       <Range label={t('Lengte')} value={value.height} unit="cm" min={140} max={220} onChange={(height) => set({ height })} />
       <Range label={t('Leeftijd')} value={value.age} unit={t('jaar')} min={16} max={80} onChange={(age) => set({ age })} />
+      <Choice legend={t('Wat is je doel?')} value={value.goal} options={food ? GOALS : GOALS.map((g) => ({ key: g.key, name: g.name }))} onChange={(goal) => set({ goal })} />
+    </>
+  );
+}
+
+/** Alles wat nodig is om porties te berekenen. */
+export function ProfileFields({ value, onChange }: ProfileProps) {
+  const set = (patch: Partial<Profile>) => onChange({ ...value, ...patch });
+  return (
+    <>
+      <AboutFields value={value} onChange={onChange} food />
       <Choice
         legend={t('Geslacht, voor de berekening van je verbruik')}
         columns
@@ -87,7 +104,6 @@ export function ProfileFields({ value, onChange }: { value: Profile; onChange: (
         options={[{ key: 'male', name: t('Man') }, { key: 'female', name: t('Vrouw') }]}
         onChange={(gender) => set({ gender })}
       />
-      <Choice legend={t('Wat is je doel?')} value={value.goal} options={GOALS} onChange={(goal) => set({ goal })} />
       <Choice legend={t('Hoe actief ben je?')} value={value.activity} options={ACTIVITIES} onChange={(activity) => set({ activity })} />
     </>
   );

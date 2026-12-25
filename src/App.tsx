@@ -1,7 +1,9 @@
 import { Trophies } from './pages/Trophies';
-import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation } from 'react-router';
 import { t } from './i18n';
 import { useBackButton } from './lib/back';
+import { useUpdate } from './lib/update';
+import { UpdateScreen } from './pages/Install';
 import { Layout } from './components/Layout';
 import { CustomPlanPage, FoodPreferences } from './pages/FoodPages';
 import { ChallengePage } from './pages/ChallengePage';
@@ -16,6 +18,7 @@ import { Today } from './pages/Today';
 import { TrainingPage } from './pages/Training';
 import { WorkoutPage } from './pages/Workout';
 import { Workouts } from './pages/Workouts';
+import { StartFood } from './pages/StartFood';
 import { StoreProvider } from './store';
 
 function Crash() {
@@ -31,6 +34,9 @@ function Crash() {
 /** Onthoudt ook waar je op een pagina stond, zodat je na een stap terug verdergaat op dezelfde plek. */
 function Root() {
   useBackButton();
+  const update = useUpdate(), { pathname } = useLocation();
+  // Wie aan het trainen is, maakt dat eerst af.
+  if (update && !/^\/(training|uitdaging)/.test(pathname)) return <UpdateScreen />;
   return <><ScrollRestoration /><Outlet /></>;
 }
 
@@ -49,6 +55,7 @@ const pages = [
       { path: '/workouts', element: <Workouts /> },
       { path: '/workout/:day', element: <WorkoutPage /> },
       { path: '/workout/:week/:day/:kind?', element: <WorkoutPage /> },
+      { path: '/voeding-aan', element: <StartFood /> },
       { path: '/nutrition', element: <Nutrition /> },
       { path: '/eetvoorkeuren', element: <FoodPreferences /> },
       { path: '/eigen-schema', element: <CustomPlanPage /> },

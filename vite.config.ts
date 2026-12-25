@@ -8,10 +8,15 @@ export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   // "android" bouwt de bestanden voor in de app; zie capacitor.config.ts.
   const android = mode === 'android';
-  const base = single ? './' : android ? '/' : '/Summerbody/';
+  const base = single ? './' : android ? '/' : '/summer_body/app/';
 
   return {
     base,
+    define: {
+      // Gelijk aan de versionCode in android/app/build.gradle.
+      __BUILD__: 1000 + Number(process.env.GITHUB_RUN_NUMBER ?? 1),
+      __STORE__: process.env.PLAY_STORE === '1',
+    },
     build: single
       ? { outDir: 'dist-single', assetsInlineLimit: 10_000_000, cssCodeSplit: false, copyPublicDir: false }
       : { outDir: android ? 'dist-android' : 'dist' },
@@ -25,7 +30,7 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'Summer Body',
           short_name: 'Summer Body',
-          description: 'Thuis trainen zonder materiaal, met een voedingsplan op jouw maat.',
+          description: 'Thuis trainen zonder materiaal, in de tijd die jij hebt.',
           lang: 'nl',
           theme_color: '#123047',
           background_color: '#123047',
@@ -40,15 +45,12 @@ export default defineConfig(({ mode }) => {
         },
       }),
       {
-        // GitHub Pages kent geen routes: 404.html laat de app elke link zelf openen.
-        // Google Play wil dat de privacypagina echt bestaat, dus die krijgt een eigen bestand.
+        // GitHub Pages kent geen routes, dus elke vaste pagina krijgt een eigen bestand. Google Play wil ook dat de privacypagina echt bestaat.
         name: 'spa-fallback',
         apply: 'build',
         closeBundle() {
           if (single || android) return;
-          copyFileSync('dist/index.html', 'dist/404.html');
-          // De vaste pagina's krijgen settings.html en zo: dan geeft een rechtstreekse link geen foutcode.
-          for (const page of ['setup', 'uitdaging', 'reeks', 'levels', 'trofeeen', 'workouts', 'nutrition', 'eetvoorkeuren', 'eigen-schema', 'progress', 'settings'])
+          for (const page of ['setup', 'uitdaging', 'reeks', 'levels', 'trofeeen', 'workouts', 'voeding-aan', 'nutrition', 'eetvoorkeuren', 'eigen-schema', 'progress', 'settings'])
             copyFileSync('dist/index.html', `dist/${page}.html`);
           for (const page of ['privacy', 'terms']) {
             mkdirSync(`dist/${page}`, { recursive: true });

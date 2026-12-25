@@ -2,8 +2,8 @@ import { PageHead } from '../components/Scene';
 import { ChevronRight } from 'lucide-react';
 import { midSentence, t } from '../i18n';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { Choice, PlanFields, ProfileFields } from '../components/fields';
+import { Link, useNavigate } from 'react-router';
+import { AboutFields, Choice, PlanFields, ProfileFields } from '../components/fields';
 import { LanguageChoice } from '../components/Language';
 import { play, setSound, unlockAudio } from '../lib/sound';
 import { ANDROID, askNotifications, isCancel, saveFile, shareText } from '../lib/native';
@@ -16,6 +16,7 @@ import { summary } from './Nutrition';
 
 export function Settings() {
   const { state, today, todayKey, update, reset } = useStore();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(state.profile);
   const [plan, setPlan] = useState(state.plan);
   const [message, setMessage] = useState('');
@@ -73,17 +74,13 @@ export function Settings() {
       />
       <LanguageChoice />
       <details>
-        <summary><strong>{t('Profiel')}</strong><span>{t('{kg} kg, {cm} cm, {age} jaar', { kg: Math.round(state.profile.weight), cm: state.profile.height, age: state.profile.age })}</span></summary>
-        <ProfileFields value={profile} onChange={setProfile} />
+        <summary><strong>{t('Profiel')}</strong><span>{state.about ? t('{kg} kg, {cm} cm, {age} jaar', { kg: Math.round(state.profile.weight), cm: state.profile.height, age: state.profile.age }) : t('Nog niet ingevuld')}</span></summary>
+        {state.nutrition ? <ProfileFields value={profile} onChange={setProfile} /> : <AboutFields value={profile} onChange={setProfile} />}
       </details>
       <details>
         <summary><strong>{t('Schema')}</strong><span>{t('{days}, {n} weken', { days: DAYS.filter((d) => state.plan.trainingDays.includes(d.key)).map((d) => midSentence(d.short)).join(', '), n: state.plan.totalWeeks })}, {state.plan.minutes ? t('{n} min per training', { n: state.plan.minutes }) : midSentence(t('Volledig schema'))}</span></summary>
         <PlanFields value={plan} onChange={setPlan} />
       </details>
-      <Link className="row-link" to="/eetvoorkeuren">
-        <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(state.food)}</small></span><ChevronRight aria-hidden="true" />
-      </Link>
-      <label className="check"><input type="checkbox" checked={state.shopping.on === true} onChange={(e) => update({ shopping: { ...state.shopping, on: e.target.checked } })} /> {t('Boodschappenlijst bij Voeding')}</label>
       <label className="check"><input type="checkbox" checked={state.lowImpact} onChange={(e) => update({ lowImpact: e.target.checked })} /> {t('Oefeningen zonder springen')}</label>
       <label className="check"><input type="checkbox" checked={state.sound} onChange={(e) => { const sound = e.target.checked; update({ sound }); setSound(sound); unlockAudio(); play('set'); }} /> {t('Geluid en trillen tijdens het trainen')}</label>
       {ANDROID && (
@@ -93,10 +90,20 @@ export function Settings() {
           {state.reminder && <label className="check"><input type="checkbox" checked={state.evening} onChange={(e) => update({ evening: e.target.checked })} /> {t('Ook ’s avonds, als ik nog niet getraind heb')}</label>}
         </div>
       )}
+      <h2>{t('Voeding')}</h2>
+      <label className="check"><input type="checkbox" checked={state.nutrition} onChange={() => (state.nutrition ? update({ nutrition: false }) : navigate('/voeding-aan'))} /> {t('Weekmenu met porties en boodschappenlijst')}</label>
+      {state.nutrition && (
+        <>
+          <Link className="row-link" to="/eetvoorkeuren">
+            <span><strong>{t('Allergieën en voorkeuren')}</strong><small>{summary(state.food)}</small></span><ChevronRight aria-hidden="true" />
+          </Link>
+          <label className="check"><input type="checkbox" checked={state.shopping.on === true} onChange={(e) => update({ shopping: { ...state.shopping, on: e.target.checked } })} /> {t('Boodschappenlijst bij Voeding')}</label>
+        </>
+      )}
       {changed && (
         <div className="save-bar">
           <button className="btn" onClick={() => { setProfile(state.profile); setPlan(state.plan); }}>{t('Annuleer')}</button>
-          <button className="btn primary" onClick={() => { update({ profile, plan }); setMessage(t('Wijzigingen bewaard.')); }}>{t('Bewaar wijzigingen')}</button>
+          <button className="btn primary" onClick={() => { update({ profile, plan, about: state.about || JSON.stringify(profile) !== JSON.stringify(state.profile) }); setMessage(t('Wijzigingen bewaard.')); }}>{t('Bewaar wijzigingen')}</button>
         </div>
       )}
 
